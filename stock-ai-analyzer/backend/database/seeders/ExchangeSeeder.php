@@ -66,7 +66,7 @@ class ExchangeSeeder extends Seeder
             [
                 'effective_from' => '2026-05-30',
                 'schedule' => $tax(10.0, 7.5),
-                'source_note' => 'FY 2083/84 budget raised gains tax to 10% (held 365 days or less) and 7.5% (longer). Start date assumed as the day after the 2026-05-29 budget speech; to verify.',
+                'source_note' => 'FY 2083/84 budget raised gains tax to 10% (held 365 days or less) and 7.5% (longer), from 2026-05-30 (confirmed by the user 2026-12-15).',
                 'source_url' => 'https://www.sharesansar.com/newsdetail/government-increases-capital-gains-tax-on-stock-market-earnings-2026-05-29',
             ],
             [

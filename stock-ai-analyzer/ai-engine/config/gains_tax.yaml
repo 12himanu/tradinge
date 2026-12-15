@@ -12,7 +12,7 @@ periods:
   - from: 2026-05-30
     short_term_pct: 10.0
     long_term_pct: 7.5
-    note: Budget FY 2083/84 (speech 2026-05-29). The start date is assumed and still to be verified.
+    note: Budget FY 2083/84 (speech 2026-05-29), in force from 2026-05-30. Confirmed by the user on 2026-12-15.
   - from: 2026-09-22
     short_term_pct: 5.0
     long_term_pct: 3.75

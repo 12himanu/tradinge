@@ -15,7 +15,7 @@ way the report tells the user to:
   shares arrived is simply missed.
 - **Costs.** Commission on both legs, plus capital-gains tax on a profit at the rate in force on
   the sale date (`config/gains_tax.yaml`: 7.5% short term until 2026-05-29, 10% under the
-  FY 2083/84 budget, 5% from 2026-09-22; the lower long-term rate after 365 days held).
+  FY 2083/84 budget from 2026-05-30, 5% from 2026-09-22; the lower long-term rate after 365 days held).
 - **Slippage.** Each fill is worse than the printed price by `slippage_pct`, which the replay sets
   from the order's share of a typical day's turnover: a big order in a thin share pays more.
 - **Break-even stop (optional).** Once a close reaches `breakeven_at_r` x risk above the entry,

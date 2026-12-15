@@ -19,7 +19,7 @@ The app also charges the **old** capital gains tax. Since 22 September 2026 (Nep
 - [x] **P10-02** The engine's cost model (backtest, quick trend, quant, alpha replay) takes the schedule list too, so a 2019 trade pays 2019 tax. Bump the config hash so `setup_odds.json` is marked stale.
 **Done 2026-12-15 (P10-01, P10-02):**
 - **Rates:** you confirmed 5% (held 365 days or less) and 3.75% (longer) from 2026-09-22.
-- **Budget rates:** 10% and 7.5% are dated from 2026-05-30, the day after the budget speech. That date is assumed: please confirm it.
+- **Budget rates:** 10% and 7.5% from 2026-05-30, the day after the budget speech. You confirmed this date on 2026-12-15.
 - **Older years:** 7.5% and 5% are kept for all earlier history, as before. They are not verified for years before FY 2082/83.
 - **Backend:** table `fee_schedules` (migration `2026_12_15_100000`, applied to the live database).
   - `Exchange::feeScheduleOn($date)` falls back to the old column for exchanges with no rows.
