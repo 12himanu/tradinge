@@ -108,7 +108,7 @@ function Verdict({ bt }: { bt: Backtest }) {
           <strong>
             After NEPSE&apos;s costs it {beatsNet ? "still beat" : "lost to"} the market:
           </strong>{" "}
-          {pct(model.cagr_pct)} a year. Commission on every trade and the 7.5% tax on every winning
+          {pct(model.cagr_pct)} a year. Commission on every trade and the gains tax on every winning
           sale (with no credit for losers) took about {costDrag.toFixed(1)} points a year, because
           the model replaces about {model.turnover_pct.toFixed(0)}% of the portfolio every{" "}
           {bt.holding_sessions} sessions.

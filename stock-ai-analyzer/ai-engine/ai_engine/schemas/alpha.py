@@ -64,7 +64,7 @@ class AlphaExit(Strict):
     return_pct: float
     """Price move since entry, before costs."""
     net_return_pct: float
-    """After 0.4% commission each way and 7.5% tax on a gain."""
+    """After 0.4% commission each way and the gains tax a sale today would pay."""
     percentile: float | None
     code: str
     """stop | trail | illiquid | decay | term | delisted."""

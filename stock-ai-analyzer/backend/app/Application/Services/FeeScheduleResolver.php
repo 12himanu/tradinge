@@ -20,11 +20,13 @@ final readonly class FeeScheduleResolver
     public const float DEFAULT_PCT = 0.4;
 
     /**
+     * @param  string|null  $on  The trade date (Y-m-d); today when null. Fees change over time
+     *                           (fee_schedules), so a past trade pays what was charged then.
      * @return array{buy_pct: float, sell_pct: float}
      */
-    public function resolve(?Exchange $exchange, float $nominalPositionValue): array
+    public function resolve(?Exchange $exchange, float $nominalPositionValue, ?string $on = null): array
     {
-        $schedule = $exchange?->fee_schedule;
+        $schedule = $exchange?->feeScheduleOn($on);
         if (! is_array($schedule) || $schedule === []) {
             return ['buy_pct' => self::DEFAULT_PCT, 'sell_pct' => self::DEFAULT_PCT];
         }

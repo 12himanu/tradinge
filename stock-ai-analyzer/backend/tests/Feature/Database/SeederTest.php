@@ -18,7 +18,12 @@ it('seeds NEPSE as a long-only Monday–Friday market with its stock list', func
         // NEPSE moved off the Sunday–Thursday week in April 2026. This is not cosmetic: the value
         // drives prediction expiry dates and which imported bars count as sessions.
         ->and($nepse->trading_days)->toBe([1, 2, 3, 4, 5])
-        ->and($nepse->fee_schedule['verified'])->toBeFalse()
+        // Fees and tax are dated rows: a sale pays the gains tax in force on its own date.
+        ->and($nepse->feeSchedules)->toHaveCount(3)
+        ->and($nepse->feeScheduleOn('2025-01-10')['capital_gains_tax_pct']['short_term'])->toEqual(7.5)
+        ->and($nepse->feeScheduleOn('2026-07-01')['capital_gains_tax_pct']['short_term'])->toEqual(10.0)
+        ->and($nepse->feeScheduleOn('2026-09-22')['capital_gains_tax_pct'])->toEqual(['short_term' => 5.0, 'long_term' => 3.75, 'long_term_after_days' => 365])
+        ->and($nepse->feeScheduleOn()['verified'])->toBeFalse()
         ->and(Stock::query()->where('exchange_id', $nepse->id)->count())->toBeGreaterThanOrEqual(20)
         ->and(Stock::query()->where('symbol', 'HDL')->exists())->toBeTrue();
 });

@@ -158,7 +158,9 @@ final class PaperDesk
                    (select count(*) || ':' || coalesce(max(updated_at)::text, '') from alpha_positions) as positions
             SQL);
 
-        return md5(json_encode([(array) $row, $exchange?->fee_schedule]) ?: '');
+        $fees = $exchange?->feeSchedules->map(fn ($f): array => [$f->effective_from->toDateString(), $f->schedule])->all();
+
+        return md5(json_encode([(array) $row, $exchange?->fee_schedule, $fees]) ?: '');
     }
 
     /**

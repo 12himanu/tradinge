@@ -321,7 +321,8 @@ def forward_return(f: qt.Features, i: int, costs: Costs, sessions: int = FORWARD
     entry = float(f.open[entry_index])
     if entry <= 0:
         return None
-    return net_profit(entry, float(f.close[exit_index]), costs) / entry * 100
+    sold_on = f.dates[exit_index] if exit_index < len(f.dates) else None
+    return net_profit(entry, float(f.close[exit_index]), costs, sold_on=sold_on) / entry * 100
 
 
 # --------------------------------------------------------------------------- today's read
@@ -428,7 +429,8 @@ def read(
         method=(
             "Each pattern is an exact rule on the daily bars. Its record counts every day that rule "
             f"held on 267 NEPSE shares from mid-2020 to 2026: bought at the next open, sold at the "
-            f"close {FORWARD} sessions later, after 0.4% commission each way and 7.5% tax on gains, "
+            f"close {FORWARD} sessions later, after 0.4% commission each way and the gains tax "
+            "in force on the sale date (7.5% for most of the history, 5% since 22 Sep 2026), "
             "with no stop. Neighbouring days overlap, so the counts overstate how independent the "
             "cases are. A pattern only matters if it beats the 'any day' line."
         ),

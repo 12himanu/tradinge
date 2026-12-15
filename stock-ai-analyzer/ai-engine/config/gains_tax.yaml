@@ -1,0 +1,19 @@
+# Capital gains tax on listed shares, resident individuals, NEPSE (P10-01).
+#
+# A sale pays the rate in force on the SALE date. The long-term rate applies when the shares were
+# held MORE THAN `long_after_days` days. Mirrors the backend `fee_schedules` table (ExchangeSeeder).
+# Changing this file changes the engine's config hash, which marks setup_odds.json as stale.
+long_after_days: 365
+periods:
+  - from: 1900-01-01
+    short_term_pct: 7.5
+    long_term_pct: 5.0
+    note: The rates the app has always used. Not verified for years before FY 2082/83.
+  - from: 2026-05-30
+    short_term_pct: 10.0
+    long_term_pct: 7.5
+    note: Budget FY 2083/84 (speech 2026-05-29). The start date is assumed and still to be verified.
+  - from: 2026-09-22
+    short_term_pct: 5.0
+    long_term_pct: 3.75
+    note: Nepal Gazette, 2026-09-22. Confirmed by the user on 2026-12-15.

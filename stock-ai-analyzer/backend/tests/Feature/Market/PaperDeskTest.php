@@ -9,6 +9,8 @@ use App\Application\Services\Paper\StyleSource;
 use App\Domain\Identity\Models\User;
 use App\Domain\Market\Models\AlphaPosition;
 use App\Domain\Market\Models\AlphaReview;
+use App\Domain\Market\Models\Exchange;
+use App\Domain\Market\Models\FeeSchedule;
 use App\Domain\Market\Models\PriceBar;
 use App\Domain\Market\Models\Stock;
 use App\Domain\Market\Models\StrategyReport;
@@ -245,4 +247,32 @@ it('reports one share through the paper desk: accounts, path, models, risk and p
 
     $this->actingAs(User::factory()->create())->getJson('/api/v1/paper/stocks/NOPE')
         ->assertNotFound()->assertJsonPath('error.code', 'STOCK_NOT_FOUND');
+});
+
+it('charges each sale the capital gains tax in force on its own date', function () {
+    $nepse = Exchange::factory()->create(['code' => 'NEPSE', 'fee_schedule' => []]);
+    $flat = ['broker_commission' => [['up_to' => null, 'rate_pct' => 0.4]], 'regulator_fee_pct' => 0, 'dp_charge_per_scrip' => 0];
+    foreach (['1900-01-01' => [7.5, 5.0], '2026-11-24' => [5.0, 3.75]] as $from => [$short, $long]) {
+        FeeSchedule::query()->create([
+            'exchange_id' => $nepse->id, 'effective_from' => $from, 'source_note' => 'test',
+            'schedule' => $flat + ['capital_gains_tax_pct' => ['short_term' => $short, 'long_term' => $long, 'long_term_after_days' => 365]],
+        ]);
+    }
+    $alfa = paperStock('ALFA', ['2026-11-20' => [100, 100], '2026-11-23' => [101, 108], '2026-11-24' => [110, 112]]);
+    $first = AlphaReview::query()->forceCreate(['as_of' => '2026-11-20', 'nav' => 100, 'benchmark_nav' => 100, 'entries' => 1, 'exits' => 0, 'stock_count' => 1, 'payload' => ['slots' => 10]]);
+    $second = AlphaReview::query()->forceCreate(['as_of' => '2026-11-23', 'nav' => 100, 'benchmark_nav' => 100, 'entries' => 0, 'exits' => 1, 'stock_count' => 1, 'payload' => ['slots' => 10]]);
+    AlphaPosition::query()->forceCreate([
+        'stock_id' => $alfa->id, 'symbol' => 'ALFA', 'opened_review_id' => $first->id, 'opened_on' => '2026-11-20', 'entry_price' => 100,
+        'closed_review_id' => $second->id, 'closed_on' => '2026-11-23', 'exit_price' => 108, 'exit_code' => 'decay',
+    ]);
+
+    // Bought 986 at 101 on 11-23 (cost 986 × 101 × 1.004 = 99,984.34); sold at 110 on 11-24:
+    // 108,460 less 433.84 commission is a gain of 8,041.82, taxed at 5% (the row from 11-24) = 402.09.
+    // Under the older 7.5% row it would have been 603.14.
+    $this->actingAs(User::factory()->create())->getJson('/api/v1/paper/accounts/alpha?capital=1000000')
+        ->assertOk()
+        ->assertJsonPath('data.ledger.0.side', 'sell')
+        ->assertJsonPath('data.ledger.0.date', '2026-11-24')
+        ->assertJsonPath('data.ledger.0.tax', 402.09)
+        ->assertJsonPath('data.gains_tax_pct', 5);
 });

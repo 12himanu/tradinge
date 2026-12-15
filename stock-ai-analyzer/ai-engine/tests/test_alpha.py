@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -109,7 +109,12 @@ def test_a_full_portfolio_names_the_next_in_line(model: q.Model, last: tuple[int
 def test_net_return_charges_commission_both_ways_and_tax_only_on_a_gain() -> None:
     assert a.net_return(100, 100) == pytest.approx(0.996 / 1.004 - 1)  # a loss: no tax
     proceeds = 120 * 0.996 / 100.4
-    assert a.net_return(100, 120) == pytest.approx(proceeds - (proceeds - 1) * 0.075 - 1)
+    # The tax is the rate in force on the sale date: 7.5% short term before the 2026 budget,
+    # 5% from 2026-09-22 (config/gains_tax.yaml).
+    before = a.net_return(100, 120, sold_on=date(2026, 1, 5))
+    assert before == pytest.approx(proceeds - (proceeds - 1) * 0.075 - 1)
+    after = a.net_return(100, 120, sold_on=date(2026, 10, 5))
+    assert after == pytest.approx(proceeds - (proceeds - 1) * 0.05 - 1)
     assert a.net_return(100, 80) == pytest.approx(80 * 0.996 / 100.4 - 1)
 
 

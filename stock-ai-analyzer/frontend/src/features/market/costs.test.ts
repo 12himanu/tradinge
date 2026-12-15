@@ -4,8 +4,8 @@ import { breakEven, netPerShare, tradeMath } from "./costs";
 
 describe("NEPSE costs", () => {
   it("charges commission both ways and tax only on a gain", () => {
-    // 100 -> 110: fees 0.4 + 0.44, profit 9.16, less 7.5% tax.
-    expect(netPerShare(100, 110)).toBeCloseTo(9.16 * 0.925, 6);
+    // 100 -> 110: fees 0.4 + 0.44, profit 9.16, less 5% tax (the rate since 2026-09-22).
+    expect(netPerShare(100, 110)).toBeCloseTo(9.16 * 0.95, 6);
     // A loss is not taxed.
     expect(netPerShare(100, 95)).toBeCloseTo(-5 - 0.4 - 0.38, 6);
   });

@@ -88,6 +88,8 @@ class Features:
     """Average volume of the 20 sessions *before* each bar."""
     turnover_avg: FloatArray
     """Average close x volume of the 20 sessions before each bar."""
+    dates: tuple[date, ...] = ()
+    """Session dates, when known: a sale pays the capital gains tax in force on its date."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +135,15 @@ class Trade:
     sellable: bool = False
 
 
+def _day(f: Features, i: int) -> date | None:
+    return f.dates[i] if i < len(f.dates) else None
+
+
+def _days_between(f: Features, start: int, end: int) -> int | None:
+    first, last = _day(f, start), _day(f, end)
+    return (last - first).days if first and last else None
+
+
 def features(bars: list[Bar], settings: QuickTrendSettings | None = None) -> Features:
     s = settings or QuickTrendSettings()
     o = np.array([bar.open for bar in bars], dtype=np.float64)
@@ -151,6 +162,7 @@ def features(bars: list[Bar], settings: QuickTrendSettings | None = None) -> Fea
         atr=atr(h, lo, c, s.atr_period),
         volume_avg=_trailing_mean(v, 20),
         turnover_avg=_trailing_mean(c * v, 20),
+        dates=tuple(bar.date.date() for bar in bars),
     )
 
 
@@ -224,7 +236,7 @@ def follow(
     stop_closed = False
 
     def closed(k: int, price: float, reason: ExitReason) -> Trade:
-        profit = net_profit(entry, price, costs)
+        profit = net_profit(entry, price, costs, sold_on=_day(f, k), held_days=_days_between(f, e, k))
         return Trade(
             signal=signal,
             state="closed",

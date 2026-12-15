@@ -131,7 +131,8 @@ METHOD = (
     "over the previous two years, using only returns already known on that day, and gives no "
     f"weight to a signal whose record is not significant (t below {T_ON:g}). Every {HORIZON} "
     f"sessions the portfolio holds the {TOP_N} highest-ranked shares, bought and sold at the next "
-    "open with 0.4% commission each way and 7.5% tax on gains. The benchmark holds every eligible "
+    "open with 0.4% commission each way and the capital gains tax in force on each sale (7.5% for "
+    "most of the history, 5% since 22 Sep 2026). The benchmark holds every eligible "
     "share equally with no costs."
 )
 
@@ -454,7 +455,8 @@ class _Book:
             proceeds = self.shares[j] * float(p.open[t, j]) * (1 - self.costs.sell_pct / 100)
             gain = proceeds - self.basis[j]
             # NEPSE withholds the tax on each profitable sale; a losing sale earns no credit.
-            self.cash += proceeds - max(gain, 0.0) * self.costs.gains_tax_pct / 100
+            # Short-term rate on the sale date: the books rebalance weeks apart, far inside a year.
+            self.cash += proceeds - max(gain, 0.0) * self.costs.tax_pct(p.dates[t]) / 100
             traded += proceeds
             del self.shares[j], self.basis[j]
         value = self.value(price)

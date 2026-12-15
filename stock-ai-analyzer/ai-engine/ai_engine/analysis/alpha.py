@@ -3,7 +3,8 @@
 The ranking is the Phase 7.8 quant model, refitted on 20-session forward returns, which suits a
 three-month hold better than the 10-session fit. What this module adds is the discipline around it:
 which shares get in, when one is let go, and how few trades it takes to do that, because on NEPSE
-the 0.4% commission each way and the 7.5% tax on every winning sale eat any rule that trades often.
+the 0.4% commission each way and the tax on every winning sale (5% since 2026-09-22, 7.5% before
+the 2026 budget) eat any rule that trades often.
 
 One pure function, `decide`, makes every weekly decision. The live review calls it once on the
 latest session with the holdings Laravel sends; the backtest calls it on every week of the history.
@@ -227,12 +228,15 @@ def decide(
     return Decision(exits=exits, entries=entries, skipped=skipped, percentiles=percentiles)
 
 
-def net_return(entry: float, price: float, costs: Costs = q.COSTS) -> float:
-    """Net of commission both ways and the tax on a gain, as a fraction of the money put in."""
+def net_return(entry: float, price: float, costs: Costs = q.COSTS, *, sold_on: date | None = None) -> float:
+    """Net of commission both ways and the tax on a gain, as a fraction of the money put in.
+
+    The tax is the short-term rate in force on `sold_on`, or today's rate for a sale not yet made.
+    """
     shares = 1.0 / (entry * (1 + costs.buy_pct / 100))
     proceeds = shares * price * (1 - costs.sell_pct / 100)
     gain = proceeds - 1.0
-    return proceeds - max(gain, 0.0) * costs.gains_tax_pct / 100 - 1.0
+    return proceeds - max(gain, 0.0) * costs.tax_pct(sold_on) / 100 - 1.0
 
 
 # --------------------------------------------------------------------------- replay
@@ -289,7 +293,8 @@ def replay(m: q.Model, rules: Rules = RULES, costs: Costs = q.COSTS) -> _Replay 
             lot = lots.pop(h.j)
             proceeds = lot.shares * float(p.open[e, h.j]) * (1 - costs.sell_pct / 100)
             gain = proceeds - lot.basis
-            cash += proceeds - max(gain, 0.0) * costs.gains_tax_pct / 100
+            held_days = (p.dates[e] - p.dates[h.t0]).days
+            cash += proceeds - max(gain, 0.0) * costs.tax_pct(p.dates[e], held_days) / 100
             traded += proceeds
             run.trades.append((proceeds / lot.basis - 1, weeks_held(h.t0, e), code))
         value = cash + sum(lot.shares * float(price[j]) for j, lot in lots.items())
@@ -678,7 +683,7 @@ def _week(
     costs = q.COSTS
     for x in exits:
         gain = max(x.price / x.entry_price - 1, 0.0)
-        total -= costs.sell_pct / 100 + gain / (1 + gain) * costs.gains_tax_pct / 100
+        total -= costs.sell_pct / 100 + gain / (1 + gain) * costs.tax_pct(p.dates[t]) / 100
     total -= len(entries) * costs.buy_pct / 100
     members = [j for j in range(p.close.shape[1]) if m.eligible[tp, j] and np.isfinite(p.close[t, j])]
     moves = [float(p.close[t, j] / p.close[tp, j] - 1) for j in members]

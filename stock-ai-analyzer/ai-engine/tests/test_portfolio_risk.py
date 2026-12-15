@@ -23,7 +23,7 @@ def holding(key: str, dates: list[date], closes: list[float], qty: float = 10, s
     return Holding(
         series=CloseSeries(key=key, label=key, dates=dates, closes=closes),
         quantity=qty,
-        side=side,  # type: ignore[arg-type]
+        side=side,
     )
 
 

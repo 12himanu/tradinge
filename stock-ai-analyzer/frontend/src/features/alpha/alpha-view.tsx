@@ -283,8 +283,8 @@ function Holdings({ holdings, slots }: { holdings: AlphaPosition[]; slots: numbe
           The portfolio
         </h2>
         <p className="text-sm text-muted-foreground">
-          Equal money in each share. Returns are after 0.4% commission each way and the 7.5% tax a
-          sale today would pay.
+          Equal money in each share. Returns are after 0.4% commission each way and the capital gains
+          tax a sale today would pay (5% since 22 Sep 2026).
           {empty > 0
             ? ` ${empty} slot${empty > 1 ? "s" : ""} in cash: not enough top-ranked shares passed the rules.`
             : ""}

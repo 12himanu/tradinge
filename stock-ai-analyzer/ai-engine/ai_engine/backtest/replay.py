@@ -310,7 +310,7 @@ def random_entry_benchmark(
             entry, exit_price = bars[index + 1].open, bars[index + horizon].close
             profit = exit_price - entry - entry * costs.buy_pct / 100 - exit_price * costs.sell_pct / 100
             if profit > 0:
-                profit -= profit * costs.gains_tax_pct / 100
+                profit -= profit * costs.tax_pct(bars[index + horizon].date) / 100
             returns.append(profit / entry * 100)
     return statistics.fmean(returns) if returns else 0.0
 

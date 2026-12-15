@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Domain\Market\Models\Exchange;
+use App\Domain\Market\Models\FeeSchedule;
 use Illuminate\Database\Seeder;
 
 /**
@@ -18,6 +19,63 @@ class ExchangeSeeder extends Seeder
         foreach ($this->exchanges() as $exchange) {
             Exchange::query()->updateOrCreate(['code' => $exchange['code']], $exchange);
         }
+
+        $nepse = Exchange::query()->where('code', 'NEPSE')->firstOrFail();
+        foreach (self::nepseFeePeriods() as $period) {
+            // verified_at is left alone on re-seed, so a schedule checked by hand stays checked.
+            FeeSchedule::query()->updateOrCreate(
+                ['exchange_id' => $nepse->id, 'effective_from' => $period['effective_from']],
+                $period,
+            );
+        }
+    }
+
+    /**
+     * NEPSE fees and capital gains tax by date (P10-01). A trade pays the row in force on its own
+     * date. Gains tax is for resident individuals; the long-term rate applies to shares held more
+     * than 365 days. Mirrored by the engine's config/gains_tax.yaml.
+     *
+     * @return list<array{effective_from: string, schedule: array<string, mixed>, source_note: string, source_url: string|null}>
+     */
+    public static function nepseFeePeriods(): array
+    {
+        $base = [
+            'verified' => false,
+            'broker_commission' => [
+                ['up_to' => 50_000, 'rate_pct' => 0.36],
+                ['up_to' => 500_000, 'rate_pct' => 0.33],
+                ['up_to' => 2_000_000, 'rate_pct' => 0.31],
+                ['up_to' => 10_000_000, 'rate_pct' => 0.27],
+                ['up_to' => null, 'rate_pct' => 0.24],
+            ],
+            'min_commission' => 10,
+            'regulator_fee_pct' => 0.015,
+            'dp_charge_per_scrip' => 25,
+        ];
+        $tax = fn (float $short, float $long): array => $base + [
+            'capital_gains_tax_pct' => ['short_term' => $short, 'long_term' => $long, 'long_term_after_days' => 365],
+        ];
+
+        return [
+            [
+                'effective_from' => '1900-01-01',
+                'schedule' => $tax(7.5, 5.0),
+                'source_note' => 'Commission slabs as cited in 2024 (SEBON, Jestha 2081). Gains tax 7.5% / 5%, the rates the app has always used; not verified for years before FY 2082/83.',
+                'source_url' => null,
+            ],
+            [
+                'effective_from' => '2026-05-30',
+                'schedule' => $tax(10.0, 7.5),
+                'source_note' => 'FY 2083/84 budget raised gains tax to 10% (held 365 days or less) and 7.5% (longer). Start date assumed as the day after the 2026-05-29 budget speech; to verify.',
+                'source_url' => 'https://www.sharesansar.com/newsdetail/government-increases-capital-gains-tax-on-stock-market-earnings-2026-05-29',
+            ],
+            [
+                'effective_from' => '2026-09-22',
+                'schedule' => $tax(5.0, 3.75),
+                'source_note' => 'Nepal Gazette 2026-09-22: resident individuals pay 5% (held 365 days or less) and 3.75% (longer). Rates confirmed by the user 2026-12-15; commission slabs still unverified.',
+                'source_url' => 'https://www.sharesansar.com/newsdetail/capital-gains-tax-rates-reduced-decision-published-in-gazette-2026-09-22',
+            ],
+        ];
     }
 
     /**
@@ -41,22 +99,8 @@ class ExchangeSeeder extends Seeder
                 'tick_size' => 0.1,
                 'lot_size' => 10,
                 'allows_short_selling' => false,
-                'fee_schedule' => [
-                    'verified' => false,
-                    'source_note' => 'Commonly cited NEPSE/SEBON rates (2024). Verify price band, lot size, '
-                        .'tick size and every fee against current circulars.',
-                    'broker_commission' => [
-                        ['up_to' => 50_000, 'rate_pct' => 0.36],
-                        ['up_to' => 500_000, 'rate_pct' => 0.33],
-                        ['up_to' => 2_000_000, 'rate_pct' => 0.31],
-                        ['up_to' => 10_000_000, 'rate_pct' => 0.27],
-                        ['up_to' => null, 'rate_pct' => 0.24],
-                    ],
-                    'min_commission' => 10,
-                    'regulator_fee_pct' => 0.015,
-                    'dp_charge_per_scrip' => 25,
-                    'capital_gains_tax_pct' => ['short_term' => 7.5, 'long_term' => 5.0, 'long_term_after_days' => 365],
-                ],
+                // Fees and tax by date live in `fee_schedules` (nepseFeePeriods).
+                'fee_schedule' => [],
                 'holidays' => [],
             ],
             [

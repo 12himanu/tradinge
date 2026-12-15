@@ -109,7 +109,7 @@ final readonly class PaperBroker
                 }
                 $price *= 1 - $slip;
                 $gross = $holding['qty'] * $price;
-                $fee = $gross * $this->fees->resolve($exchange, $gross)['sell_pct'] / 100;
+                $fee = $gross * $this->fees->resolve($exchange, $gross, $soldOn)['sell_pct'] / 100;
                 $gain = $gross - $fee - $holding['cost'];
                 $tax = max($gain, 0.0) * $this->gainsTaxPct($exchange, $holding['opened_on'], $soldOn) / 100;
                 $net = $gross - $fee - $tax;
@@ -162,7 +162,7 @@ final readonly class PaperBroker
                 }
                 $price *= 1 + $slip;
                 $budget = min($slot, $cash);
-                $buyPct = $this->fees->resolve($exchange, $budget)['buy_pct'];
+                $buyPct = $this->fees->resolve($exchange, $budget, $fillDate)['buy_pct'];
                 $qty = (int) floor($budget / ($price * (1 + $buyPct / 100)));
                 if ($qty <= 0) {
                     $ledger[] = $this->entry($fillDate, $date, 'skip', $buy->symbol, 0, $price, 0, 0, 0, 0, $cash, 'Not enough cash for one share');
@@ -170,7 +170,7 @@ final readonly class PaperBroker
                     continue;
                 }
                 $gross = $qty * $price;
-                $fee = $gross * $this->fees->resolve($exchange, $gross)['buy_pct'] / 100;
+                $fee = $gross * $this->fees->resolve($exchange, $gross, $fillDate)['buy_pct'] / 100;
                 $cash -= $gross + $fee;
                 $totals['fees'] += $fee;
                 $totals['traded'] += $gross;
@@ -230,8 +230,9 @@ final readonly class PaperBroker
             'slippage_bps' => $slippageBps,
             'as_of' => $lastDate,
             'started_on' => $start,
-            'gains_tax_pct' => $this->gainsTaxPct($exchange, $start, $start),
-            'fee_note' => $exchange?->fee_schedule
+            // The short-term rate in force on the last session; each sale paid its own date's rate.
+            'gains_tax_pct' => $this->gainsTaxPct($exchange, $lastDate, $lastDate),
+            'fee_note' => $exchange?->feeScheduleOn($lastDate)
                 ? "{$exchange->code} fee schedule: broker commission by trade size, regulator fee and DP charge on each trade."
                 : 'No exchange fee schedule found, so a flat '.FeeScheduleResolver::DEFAULT_PCT.'% a side is assumed.',
             'summary' => [
@@ -415,17 +416,18 @@ final readonly class PaperBroker
     }
 
     /**
-     * The exchange's capital gains tax for a holding of this length: the short-term rate under
-     * a year, the long-term rate after. Falls back to 7.5% with no schedule.
+     * The capital gains tax in force on the sale date for a holding of this length: the
+     * short-term rate up to `long_term_after_days` (365) days, the long-term rate for longer
+     * holdings. Falls back to 7.5% with no schedule.
      */
     private function gainsTaxPct(?Exchange $exchange, string $opened, string $closed): float
     {
-        $tax = $exchange?->fee_schedule['capital_gains_tax_pct'] ?? null;
+        $tax = $exchange?->feeScheduleOn($closed)['capital_gains_tax_pct'] ?? null;
         if (! is_array($tax)) {
             return self::GAINS_TAX_PCT;
         }
         $longAfter = is_numeric($tax['long_term_after_days'] ?? null) ? (float) $tax['long_term_after_days'] : 365.0;
-        $rate = $this->daysBetween($opened, $closed) >= $longAfter ? ($tax['long_term'] ?? null) : ($tax['short_term'] ?? null);
+        $rate = $this->daysBetween($opened, $closed) > $longAfter ? ($tax['long_term'] ?? null) : ($tax['short_term'] ?? null);
 
         return is_numeric($rate) ? (float) $rate : self::GAINS_TAX_PCT;
     }

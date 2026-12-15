@@ -1,12 +1,16 @@
 /**
  * NEPSE trade costs, the same model the engine's backtests use (ai_engine/backtest/simulate.py
- * `Costs`): 0.4% commission on each leg, 7.5% capital-gains tax on a profit. Keeping one model
+ * `Costs`): 0.4% commission on each leg, capital-gains tax on a profit. Keeping one model
  * means the calculator's numbers and the tested win rates describe the same trade.
+ *
+ * The tax is the short-term rate in force today (config/gains_tax.yaml in the engine): a trade
+ * planned here is sold within a year. 5% for individuals since 2026-09-22 (Nepal Gazette); it was
+ * 10% from the 2026 budget and 7.5% before that.
  */
 
 export const BUY_FEE_PCT = 0.4;
 export const SELL_FEE_PCT = 0.4;
-export const GAINS_TAX_PCT = 7.5;
+export const GAINS_TAX_PCT = 5;
 export const LOT_SIZE = 10;
 
 /** Net profit per share after both commissions and tax on a gain (mirrors `net_profit`). */
