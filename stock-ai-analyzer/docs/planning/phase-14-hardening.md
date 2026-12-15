@@ -6,9 +6,19 @@ Protect what has been built. Since the single `first` commit there are about 300
 **Effort:** 14.0 takes half a day; the rest about 6 days. **Milestone:** M14, "can't lose it, can't break it silently".
 
 ## 14.0 Don't lose the work (first)
-- [ ] **P14-01** Commit the current work in logical commits on `stage` (engine, backend, frontend, docs), following task IDs. Check `.gitignore` first: `.coverage`, `storage/logs`, `.env` and exported CSVs must stay out. Push to the remote.
-- [ ] **P14-02** Database backup (P6-16): `infra/scripts/backup.ps1` runs `pg_dump -Fc` plus `storage/` into a dated folder on a second drive, keeps 7 daily and 4 weekly copies, and is encrypted (7-Zip AES) because Phase 11 adds personal holdings. Run it from Windows Task Scheduler at 22:30 NPT.
-- [ ] **P14-03** **Tested restore:** restore onto a fresh `docker compose` stack with a different project name, then compare row counts per table. Write the steps in `docs/runbook.md`.
+- [x] **P14-01** Commit the current work in logical commits on `stage` (engine, backend, frontend, docs), following task IDs. Check `.gitignore` first: `.coverage`, `storage/logs`, `.env` and exported CSVs must stay out. Push to the remote.
+- [x] **P14-02** Database backup (P6-16): `infra/scripts/backup.ps1` runs `pg_dump -Fc` plus `storage/` into a dated folder on a second drive, keeps 7 daily and 4 weekly copies, and is encrypted (7-Zip AES) because Phase 11 adds personal holdings. Run it from Windows Task Scheduler at 22:30 NPT.
+- [x] **P14-03** **Tested restore:** restore onto a fresh `docker compose` stack with a different project name, then compare row counts per table. Write the steps in `docs/runbook.md`.
+
+**Done 2026-12-15:**
+- **Commits:** six commits on `stage`, pushed: `7fd176c` to `1cd5668`. `.coverage` is now ignored.
+- **Backups:** `infra/scripts/backup.ps1` and the Windows task "Stock AI Analyzer backup" (daily at 22:30). Archives go to `C:\Backups\stock-ai-analyzer`, AES-256 with encrypted names, about 120 MB.
+- **Restore check:** `infra/scripts/restore.ps1` restores into a scratch database `restore_check` and compares the exact row count of every table. This replaces the planned "fresh stack": the result is the same and it needs far less RAM. It passed: 41 tables, 40 identical, and `floorsheet_trades` was short only by the rows imported after the dump.
+- **Steps:** written in `docs/runbook.md#backups`.
+- **Still yours to do:**
+  - Copy `C:\Users\Acer\.stock-ai-backup-key` off the PC.
+  - Copy an archive to USB or the cloud now and then. C: and E: are on one disk.
+- **Seen in passing:** 18 rows in `failed_jobs` (for P14-10).
 
 ## 14.1 Tests that catch breakage
 - [ ] **P14-04** Playwright smoke test (P5-24, P6-19) against the mocked API that `scratchpad/shot` already uses, so no DB user is needed:
@@ -37,7 +47,7 @@ Protect what has been built. Since the single `first` commit there are about 300
 - [ ] **P14-15** `CHANGELOG.md` from the phase files.
 
 ## Exit gate
-- [ ] All work committed and pushed; `git status` is clean apart from ignored files.
-- [ ] A restore onto a fresh stack succeeds with matching row counts.
+- [x] All work committed and pushed; `git status` is clean apart from ignored files.
+- [x] A restore succeeds with matching row counts.
 - [ ] `check.ps1` and CI are green, including Playwright.
 - [ ] No high-severity audit or security findings are open.

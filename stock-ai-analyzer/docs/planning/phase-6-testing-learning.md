@@ -58,7 +58,7 @@ After each NEPSE session, open predictions are evaluated automatically. Each rep
 
 ### 6.4 Hardening
 - [ ] **P6-15** Security review: upload hardening, authorization on every route, HMAC, rate limits, secrets, dependency audit (`composer audit`, `pip-audit`, `npm audit`)
-- [ ] **P6-16** Backups: `infra/scripts/backup.ps1` (pg_dump plus the storage folder, rotated); a **tested restore** procedure in the runbook
+- [x] **P6-16** Backups: `infra/scripts/backup.ps1` (pg_dump plus the storage folder, rotated); a **tested restore** procedure in the runbook *(done 2026-12-15 as P14-02/03: `backup.ps1`, `restore.ps1`, nightly task)*
 - [ ] **P6-17** Operational: log rotation, Horizon failed-job alerts in the UI, disk usage check for `storage/charts`
 - [ ] **P6-18** Performance: profile the pipeline on real runs; tune `keep_alive`, OCR cache hit rate, evidence bundle size; confirm the latency budgets
 - [ ] **P6-19** Full Playwright suite: auth, upload variants, every analysis terminal state, journal lifecycle, manual resolution, performance page

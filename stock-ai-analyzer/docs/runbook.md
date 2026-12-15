@@ -77,6 +77,35 @@ Tables written by the evening jobs, useful when checking a run by hand:
 | `quick_trend_reviews` | `ReviewQuickTrendJob` | weekly or monthly re-test |
 | `alpha_reviews`, `alpha_positions` | `RunAlphaReviewJob` | weekly review (NAV chain); position held |
 
+## Backups
+
+The Windows task **Stock AI Analyzer backup** runs `infra/scripts/backup.ps1` every day at 22:30. If the PC was off, it runs at the next start.
+
+**What a backup holds:** one encrypted `.7z` in `C:\Backups\stock-ai-analyzer` containing
+- a `pg_dump` of the whole database (about 120 MB on 2026-12-15),
+- the `storage/` folder,
+- the row counts at dump time.
+
+**Which copies are kept:** the newest 7 daily copies, plus one copy for each of the 4 weeks before them. The log is `C:\Backups\stock-ai-analyzer\backup.log`.
+
+**The key:** `C:\Users\<you>\.stock-ai-backup-key`, readable only by your Windows account.
+- **Keep a copy of the key off this PC** (in a password manager or on paper). Without it, no backup can be opened.
+- C: and E: are on the same physical disk, so a disk failure loses both. Copy an archive to a USB drive or cloud storage now and then.
+- **Docker must be running at 22:30.** If it isn't, the run fails and says so in the log.
+
+```powershell
+# back up now
+powershell -ExecutionPolicy Bypass -File infra/scripts/backup.ps1
+# prove the newest backup restores (scratch database restore_check; live data untouched)
+powershell -ExecutionPolicy Bypass -File infra/scripts/restore.ps1
+# disaster recovery: replace the live database and storage/ with a backup
+docker compose stop backend horizon scheduler frontend
+powershell -ExecutionPolicy Bypass -File infra/scripts/restore.ps1 -Mode Live -Archive <file.7z> -Force
+docker compose up -d
+```
+
+**Restore check (2026-12-15):** passed. All 41 tables restored. 40 had identical row counts. `floorsheet_trades` was short by the rows an import wrote after the dump. Run the check once a month and after any change to `backup.ps1`.
+
 ## Schedule
 
 The `scheduler` container runs these (all times Asia/Kathmandu). NEPSE trades Monday to Friday.
