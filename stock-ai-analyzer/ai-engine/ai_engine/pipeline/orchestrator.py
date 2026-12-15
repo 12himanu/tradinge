@@ -13,6 +13,7 @@ from ai_engine.agents.chart_identity_agent import VisionConnection
 from ai_engine.analysis import base_rates as base_rate_analysis
 from ai_engine.analysis import indicators as ind
 from ai_engine.analysis import levels as level_analysis
+from ai_engine.analysis import market_context, odds
 from ai_engine.analysis import outlook as outlook_analysis
 from ai_engine.analysis import swings as swing_analysis
 from ai_engine.analysis.decision_policy import PolicyInputs, decide
@@ -28,7 +29,9 @@ from ai_engine.schemas.analysis import (
     AnalysisRequest,
     AnalysisResult,
     DataTier,
+    IndicatorResult,
     Level,
+    MarketContextView,
     PriceSeries,
 )
 
@@ -120,25 +123,47 @@ def analyse(
         )
 
     with context.stage("scoring", 0.8):
+        market = market_context.read(
+            context.series,
+            request.market_context,
+            config.scoring.decision,
+            lot_size=request.account.lot_size,
+        )
+        context.market = market
+        _register_market_evidence(context, market)
         score_view = bull_bear_agent.run(
             context,
             technical_factors=technical.factors,
             smc_factors=smc_view.factors,
             pattern_factor=pattern_view.factor,
             adx_value=technical.adx_value,
+            market_factors={"relative_strength": market_context.relative_strength_factor(market)},
         )
 
     with context.stage("risk", 0.9):
         risk_view = risk_agent.run(
-            context, primary_pattern=pattern_view.primary, bias=score_view.breakdown.bias
+            context,
+            primary_pattern=pattern_view.primary,
+            bias=score_view.breakdown.bias,
+            setup_score=score_view.breakdown.setup_score,
         )
+        plans = risk_view.plans
+        if request.timeframe == "1D" and request.trading_style == "swing":
+            # The table was measured on daily swing trades; it says nothing about other styles.
+            plans = odds.attach(
+                plans,
+                config.odds,
+                score=score_view.breakdown.setup_score,
+                turnover=market.turnover_median if market else None,
+                history=request.historical_context,
+            )
         decision = decide(
             PolicyInputs(
                 tier=tier,
                 symbol_resolved=bool(series.symbol),
                 holding=request.position.status == "holding",
                 setup_score=score_view.breakdown.setup_score,
-                plans=risk_view.plans,
+                plans=plans,
                 structure_event=smc_view.result.last_event,
                 position_stop=request.position.stop_price,
                 scenario_invalidation=next(
@@ -147,6 +172,15 @@ def analyse(
                 ),
                 last_close=context.series.last_close,
                 trailing_stop=risk_view.trailing_stop,
+                rsi=_indicator(technical.indicators, "rsi_14"),
+                ema_21=_indicator(technical.indicators, "ema_21"),
+                ema_50=_indicator(technical.indicators, "ema_50"),
+                ema_200=_indicator(technical.indicators, "ema_200"),
+                atr=context.atr,
+                support=_nearest_zone(context, "support"),
+                resistance=_nearest_zone(context, "resistance"),
+                pullback_support=_pullback_zone(context),
+                market=market,
             ),
             config.scoring,
         )
@@ -172,11 +206,12 @@ def analyse(
         smc=smc_view.result,
         base_rates=base_rates,
         outlook=outlook,
+        market_context=market,
         scenarios=risk_view.scenarios,
-        trade_plans=risk_view.plans,
+        trade_plans=plans,
         predictions=risk_agent.predictions(
             context,
-            plans=risk_view.plans,
+            plans=plans,
             setup_score=score_view.breakdown.setup_score,
             bias=score_view.breakdown.bias,
         ),
@@ -284,6 +319,53 @@ def _register_context_evidence(context: AnalysisContext) -> None:
         source="price_series",
         weight=0.4,
     )
+
+
+def _register_market_evidence(context: AnalysisContext, market: MarketContextView) -> None:
+    """Liquidity, relative strength and sector standing, citable like any computed number."""
+    if market.turnover_median is not None:
+        context.evidence.add(
+            "context",
+            "median_turnover",
+            f"Median daily turnover {market.turnover_median:,.0f} over {market.turnover_sessions} sessions"
+            + (
+                f"; the largest order within {market.max_participation_pct:.0f}% of it is "
+                f"{market.max_position_value:,.0f}"
+                if market.max_position_value is not None
+                else ""
+            ),
+            value=market.turnover_median,
+            unit="none",
+            source="market_context",
+            weight=0.6 if market.liquid else 1.0,
+        )
+    for sessions in (60, 20):
+        rs = getattr(market, f"rs_{sessions}_pct")
+        if rs is None:
+            continue
+        stock = getattr(market, f"stock_return_{sessions}_pct")
+        index = getattr(market, f"index_return_{sessions}_pct")
+        context.evidence.add(
+            "context",
+            f"relative_strength_{sessions}",
+            f"Over {sessions} sessions the stock moved {stock:+.2f}% and NEPSE {index:+.2f}%: "
+            f"{rs:+.2f} points",
+            value=rs,
+            unit="percent",
+            source="market_context",
+            weight=0.6,
+        )
+    if market.sector is not None:
+        context.evidence.add(
+            "context",
+            "sector_rank",
+            f"{market.sector.name} ranks {market.sector.rank} of {market.sector.count} sectors by median "
+            f"20-session return ({market.sector.return_20d_pct:+.2f}%)",
+            value=market.sector.rank,
+            unit="count",
+            source="market_context",
+            weight=0.5,
+        )
 
 
 def _levels(context: AnalysisContext):  # type: ignore[no-untyped-def]
@@ -412,3 +494,27 @@ def _tier_c_result(context: AnalysisContext, series: PriceSeries) -> AnalysisRes
     )
     result.report_markdown = render_markdown(result)
     return result
+
+
+def _indicator(indicators: list[IndicatorResult], key: str) -> float | None:
+    """The computed value of one indicator, or None when it was not computable."""
+    found = next((item for item in indicators if item.key == key), None)
+    return None if found is None else found.value
+
+
+def _nearest_zone(context: AnalysisContext, kind: str) -> tuple[float, float] | None:
+    levels = context.levels
+    if levels is None:
+        return None
+    zone = levels.nearest_support if kind == "support" else levels.nearest_resistance
+    return None if zone is None else (round(zone.low, 4), round(zone.high, 4))
+
+
+def _pullback_zone(context: AnalysisContext) -> tuple[float, float] | None:
+    """The first support whose top sits at least one ATR below the close."""
+    levels, series = context.levels, context.series
+    if levels is None or series is None or not context.atr:
+        return None
+    ceiling = series.last_close - context.atr
+    zone = next((zone for zone in levels.supports if zone.high <= ceiling), None)
+    return None if zone is None else (round(zone.low, 4), round(zone.high, 4))

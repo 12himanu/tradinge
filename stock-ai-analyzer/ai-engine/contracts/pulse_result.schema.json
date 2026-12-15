@@ -1,0 +1,756 @@
+{
+  "$defs": {
+    "AlignedStock": {
+      "additionalProperties": false,
+      "description": "Rising on every timeframe: the day, the week, the month and the quarter.",
+      "properties": {
+        "close": {
+          "title": "Close",
+          "type": "number"
+        },
+        "day_pct": {
+          "title": "Day Pct",
+          "type": "number"
+        },
+        "month_pct": {
+          "title": "Month Pct",
+          "type": "number"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "quarter_pct": {
+          "title": "Quarter Pct",
+          "type": "number"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sector"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "turnover": {
+          "title": "Turnover",
+          "type": "number"
+        },
+        "week_pct": {
+          "title": "Week Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "sector",
+        "close",
+        "day_pct",
+        "week_pct",
+        "month_pct",
+        "quarter_pct",
+        "turnover"
+      ],
+      "title": "AlignedStock",
+      "type": "object"
+    },
+    "ClosedTrade": {
+      "additionalProperties": false,
+      "properties": {
+        "entry": {
+          "title": "Entry",
+          "type": "number"
+        },
+        "entry_date": {
+          "format": "date",
+          "title": "Entry Date",
+          "type": "string"
+        },
+        "exit": {
+          "title": "Exit",
+          "type": "number"
+        },
+        "exit_date": {
+          "format": "date",
+          "title": "Exit Date",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "r_net": {
+          "title": "R Net",
+          "type": "number"
+        },
+        "reason": {
+          "enum": [
+            "stop",
+            "target",
+            "time"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "return_pct": {
+          "title": "Return Pct",
+          "type": "number"
+        },
+        "signal_date": {
+          "format": "date",
+          "title": "Signal Date",
+          "type": "string"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "signal_date",
+        "entry_date",
+        "exit_date",
+        "entry",
+        "exit",
+        "reason",
+        "r_net",
+        "return_pct"
+      ],
+      "title": "ClosedTrade",
+      "type": "object"
+    },
+    "MarketFilterView": {
+      "additionalProperties": false,
+      "description": "The NEPSE index backdrop for quick-trend sizing (P7-13c): full size, reduced, or unknown.",
+      "properties": {
+        "index_as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Index As Of"
+        },
+        "index_close": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Index Close"
+        },
+        "index_return_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Index Return Pct"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "sessions": {
+          "title": "Sessions",
+          "type": "integer"
+        },
+        "size_factor": {
+          "title": "Size Factor",
+          "type": "number"
+        },
+        "status": {
+          "enum": [
+            "strong",
+            "weak",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "index_as_of",
+        "index_close",
+        "index_return_pct",
+        "sessions",
+        "size_factor",
+        "reason"
+      ],
+      "title": "MarketFilterView",
+      "type": "object"
+    },
+    "MarketMove": {
+      "additionalProperties": false,
+      "properties": {
+        "advancers": {
+          "title": "Advancers",
+          "type": "integer"
+        },
+        "average_return_pct": {
+          "title": "Average Return Pct",
+          "type": "number"
+        },
+        "breadth_pct": {
+          "title": "Breadth Pct",
+          "type": "number"
+        },
+        "decliners": {
+          "title": "Decliners",
+          "type": "integer"
+        },
+        "median_return_pct": {
+          "title": "Median Return Pct",
+          "type": "number"
+        },
+        "stocks": {
+          "title": "Stocks",
+          "type": "integer"
+        },
+        "unchanged": {
+          "title": "Unchanged",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "stocks",
+        "advancers",
+        "decliners",
+        "unchanged",
+        "breadth_pct",
+        "median_return_pct",
+        "average_return_pct"
+      ],
+      "title": "MarketMove",
+      "type": "object"
+    },
+    "Mover": {
+      "additionalProperties": false,
+      "properties": {
+        "close": {
+          "title": "Close",
+          "type": "number"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "return_pct": {
+          "title": "Return Pct",
+          "type": "number"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sector"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "turnover": {
+          "title": "Turnover",
+          "type": "number"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "sector",
+        "close",
+        "return_pct",
+        "turnover"
+      ],
+      "title": "Mover",
+      "type": "object"
+    },
+    "PulseWindow": {
+      "additionalProperties": false,
+      "properties": {
+        "gainers": {
+          "items": {
+            "$ref": "#/$defs/Mover"
+          },
+          "title": "Gainers",
+          "type": "array"
+        },
+        "key": {
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ],
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "losers": {
+          "items": {
+            "$ref": "#/$defs/Mover"
+          },
+          "title": "Losers",
+          "type": "array"
+        },
+        "market": {
+          "$ref": "#/$defs/MarketMove"
+        },
+        "scorecard": {
+          "$ref": "#/$defs/Scorecard"
+        },
+        "sectors": {
+          "items": {
+            "$ref": "#/$defs/SectorMove"
+          },
+          "title": "Sectors",
+          "type": "array"
+        },
+        "sessions": {
+          "title": "Sessions",
+          "type": "integer"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "sessions",
+        "start",
+        "market",
+        "sectors",
+        "gainers",
+        "losers",
+        "scorecard"
+      ],
+      "title": "PulseWindow",
+      "type": "object"
+    },
+    "QuickTrade": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "buy_next_open",
+            "hold",
+            "sell_next_open"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "advice": {
+          "title": "Advice",
+          "type": "string"
+        },
+        "breakeven": {
+          "title": "Breakeven",
+          "type": "boolean"
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Entry"
+        },
+        "entry_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Entry Date"
+        },
+        "initial_stop": {
+          "title": "Initial Stop",
+          "type": "number"
+        },
+        "last_close": {
+          "title": "Last Close",
+          "type": "number"
+        },
+        "month_return_pct": {
+          "title": "Month Return Pct",
+          "type": "number"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "quarter_return_pct": {
+          "title": "Quarter Return Pct",
+          "type": "number"
+        },
+        "r_now": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "R Now"
+        },
+        "read_headline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Read Headline"
+        },
+        "read_verdict": {
+          "anyOf": [
+            {
+              "enum": [
+                "opportunity",
+                "mixed",
+                "trap",
+                "caution",
+                "neutral",
+                "avoid"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Read Verdict"
+        },
+        "reference_close": {
+          "title": "Reference Close",
+          "type": "number"
+        },
+        "risk_pct": {
+          "title": "Risk Pct",
+          "type": "number"
+        },
+        "risk_per_share": {
+          "title": "Risk Per Share",
+          "type": "number"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sector"
+        },
+        "sessions_held": {
+          "title": "Sessions Held",
+          "type": "integer"
+        },
+        "sessions_left": {
+          "title": "Sessions Left",
+          "type": "integer"
+        },
+        "signal_date": {
+          "format": "date",
+          "title": "Signal Date",
+          "type": "string"
+        },
+        "stop": {
+          "title": "Stop",
+          "type": "number"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "number"
+        },
+        "volume_ratio": {
+          "title": "Volume Ratio",
+          "type": "number"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "sector",
+        "action",
+        "advice",
+        "signal_date",
+        "entry_date",
+        "entry",
+        "reference_close",
+        "stop",
+        "initial_stop",
+        "target",
+        "risk_pct",
+        "risk_per_share",
+        "last_close",
+        "r_now",
+        "sessions_held",
+        "sessions_left",
+        "breakeven",
+        "volume_ratio",
+        "month_return_pct",
+        "quarter_return_pct"
+      ],
+      "title": "QuickTrade",
+      "type": "object"
+    },
+    "Scorecard": {
+      "additionalProperties": false,
+      "description": "Quick-trend trades that finished in the window.",
+      "properties": {
+        "average_r": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Average R"
+        },
+        "total_r": {
+          "title": "Total R",
+          "type": "number"
+        },
+        "trades": {
+          "title": "Trades",
+          "type": "integer"
+        },
+        "win_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Win Rate"
+        },
+        "wins": {
+          "title": "Wins",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "trades",
+        "wins",
+        "win_rate",
+        "average_r",
+        "total_r"
+      ],
+      "title": "Scorecard",
+      "type": "object"
+    },
+    "SectorMove": {
+      "additionalProperties": false,
+      "properties": {
+        "advancers": {
+          "title": "Advancers",
+          "type": "integer"
+        },
+        "median_return_pct": {
+          "title": "Median Return Pct",
+          "type": "number"
+        },
+        "sector": {
+          "title": "Sector",
+          "type": "string"
+        },
+        "stocks": {
+          "title": "Stocks",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sector",
+        "stocks",
+        "advancers",
+        "median_return_pct"
+      ],
+      "title": "SectorMove",
+      "type": "object"
+    },
+    "SetupRules": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Rules",
+          "type": "array"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "tested": {
+          "title": "Tested",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "summary",
+        "rules",
+        "tested"
+      ],
+      "title": "SetupRules",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "aligned": {
+      "items": {
+        "$ref": "#/$defs/AlignedStock"
+      },
+      "title": "Aligned",
+      "type": "array"
+    },
+    "as_of": {
+      "format": "date",
+      "title": "As Of",
+      "type": "string"
+    },
+    "closed_trades": {
+      "items": {
+        "$ref": "#/$defs/ClosedTrade"
+      },
+      "title": "Closed Trades",
+      "type": "array"
+    },
+    "market_filter": {
+      "$ref": "#/$defs/MarketFilterView"
+    },
+    "open_trades": {
+      "items": {
+        "$ref": "#/$defs/QuickTrade"
+      },
+      "title": "Open Trades",
+      "type": "array"
+    },
+    "setup": {
+      "$ref": "#/$defs/SetupRules"
+    },
+    "signals": {
+      "items": {
+        "$ref": "#/$defs/QuickTrade"
+      },
+      "title": "Signals",
+      "type": "array"
+    },
+    "stocks": {
+      "title": "Stocks",
+      "type": "integer"
+    },
+    "track_record": {
+      "$ref": "#/$defs/Scorecard"
+    },
+    "windows": {
+      "items": {
+        "$ref": "#/$defs/PulseWindow"
+      },
+      "title": "Windows",
+      "type": "array"
+    }
+  },
+  "required": [
+    "as_of",
+    "stocks",
+    "windows",
+    "aligned",
+    "signals",
+    "open_trades",
+    "closed_trades",
+    "track_record",
+    "setup",
+    "market_filter"
+  ],
+  "title": "PulseResult",
+  "type": "object"
+}

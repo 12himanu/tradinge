@@ -6,7 +6,7 @@ contract change and must be reflected in `docs/03-database-schema.md` or `docs/0
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import Field, model_validator
@@ -122,6 +122,43 @@ class HistoricalContextItem(Strict):
     sample_size: int = Field(default=0, ge=0)
 
 
+class IndexClose(Strict):
+    """One daily close of the NEPSE index."""
+
+    date: date
+    close: float = Field(gt=0)
+
+
+class SectorStanding(Strict):
+    """Where the stock's sector stands today, measured by Laravel across every ordinary share (P7-10).
+
+    The engine sees one stock at a time, so it cannot rank sectors itself.
+    """
+
+    name: str = Field(min_length=1, max_length=80)
+    return_20d_pct: float
+    """The sector's median 20-session return, in percent."""
+    rank: int = Field(ge=1)
+    """1 = the strongest sector."""
+    count: int = Field(ge=1)
+    """How many sectors were ranked."""
+    as_of: date | None = None
+
+    @model_validator(mode="after")
+    def _rank_within_count(self) -> SectorStanding:
+        if self.rank > self.count:
+            raise ValueError("rank must not exceed count")
+        return self
+
+
+class MarketContext(Strict):
+    """The market around the stock: the NEPSE index and the stock's sector (P7-09, P7-10)."""
+
+    index_closes: list[IndexClose] = Field(default_factory=list)
+    """Daily index closes, oldest first; about 300 cover the 60-session comparison with room to spare."""
+    sector: SectorStanding | None = None
+
+
 class AnalysisRequest(Strict):
     """What Laravel sends for one analysis (docs/05-api-spec.md)."""
 
@@ -156,7 +193,13 @@ class AnalysisRequest(Strict):
     check exists to prevent.
     """
     force_tier: DataTier | None = None
+    narrative: bool = True
+    """Ask the local LLM to write the prose. The market scanner turns it off: it reads every share
+    in bulk, the LLM costs minutes per stock, and the numbers and decision never depend on it."""
     historical_context: list[HistoricalContextItem] = Field(default_factory=list)
+    market_context: MarketContext | None = None
+    """The index and sector backdrop. Optional: without it, relative strength and sector standing
+    are reported as unavailable and nothing else changes."""
 
 
 # --------------------------------------------------------------------------- evidence
@@ -294,6 +337,34 @@ class ScoreBreakdown(Strict):
     adx_regime: Literal["trending", "ranging", "neutral"] = "neutral"
 
 
+class LiveRecord(Strict):
+    """The user's own resolved trades in this setup's score band (P6-12), supplied by Laravel."""
+
+    text: str
+    win_rate: float = Field(ge=0, le=1)
+    trades: int = Field(ge=0)
+
+
+class MeasuredOdds(Strict):
+    """How setups like this plan's did in the policy backtest (`config/setup_odds.json`).
+
+    A setup score ranks; this is the record behind the rank: the bucket's win rate with an 80%
+    Wilson range, its average R after costs and its sample size.
+    """
+
+    key: str
+    label: str
+    trades: int = Field(ge=1)
+    win_rate: float = Field(ge=0, le=1)
+    win_low: float = Field(ge=0, le=1)
+    win_high: float = Field(ge=0, le=1)
+    avg_r: float
+    period: str
+    text: str
+    """One sentence for the rationale and the report."""
+    live: LiveRecord | None = None
+
+
 class TradePlan(Strict):
     direction: TradeDirection
     entry_type: Literal["breakout", "pullback", "market"]
@@ -309,12 +380,19 @@ class TradePlan(Strict):
     quantity: int = Field(ge=0)
     position_value: float = Field(ge=0)
     position_pct: float = Field(ge=0)
+    size_factor: float = Field(default=1.0, gt=0, le=1)
+    """Share of the normal risk budget this plan uses: below 1 when the setup score is under the
+    full-size cut-off."""
+    size_note: str = ""
+    """Why the size is reduced, in plain words; empty at full size."""
     viable: bool
     trigger_met: bool = False
     reasons: list[str] = Field(default_factory=list)
     viable_at_price: float | None = None
     stop_basis: str = ""
     evidence_id: str | None = None
+    measured_odds: MeasuredOdds | None = None
+    """Backtest record of setups like this one; only on daily swing long plans with a table."""
 
 
 class Scenario(Strict):
@@ -390,15 +468,18 @@ class BaseRate(Strict):
 class HorizonOutlook(Strict):
     """What one horizon has been worth on this instrument, measured (ai_engine/analysis/outlook.py).
 
-    A description of the past, never a forecast of the next move: `up_rate` is the share of N-bar
-    moves that closed higher, and the band is the 10th-90th percentile of them. One move in five
-    finished outside that band. Everything is null when `sample` is too small to say anything.
+    A description of the past, never a forecast of the next move: the rates give the share of
+    N-bar moves that closed higher, lower, or unchanged, and the band is the 10th-90th percentile
+    of them. One move in five finished outside that band. Everything is null when `sample` is too
+    small to say anything.
     """
 
     bars: int = Field(gt=0)
     label: str
     sample: int = Field(ge=0, description="Completed N-bar moves the numbers were measured on")
     up_rate: float | None = Field(default=None, ge=0, le=1)
+    down_rate: float | None = Field(default=None, ge=0, le=1)
+    flat_rate: float | None = Field(default=None, ge=0, le=1)
     median_move_pct: float | None = None
     typical_move_pct: float | None = Field(
         default=None, ge=0, description="Median absolute move: the size of an ordinary one"
@@ -415,6 +496,37 @@ class HorizonOutlook(Strict):
     an answer to "tomorrow". Only the types currently on the chart are kept: the rest describe a
     setup nobody is looking at.
     """
+
+
+SectorBand = Literal["leading", "middle", "lagging"]
+
+
+class MarketContextView(Strict):
+    """How the stock stands against the market, its sector and its own liquidity (P7-09..P7-11).
+
+    Every number is measured on the bars and closes sent, up to the analysis date.
+    """
+
+    turnover_median: float | None = None
+    """Median daily turnover (close × volume) over `turnover_sessions`, in the exchange's currency."""
+    turnover_sessions: int = 20
+    max_participation_pct: float = 10.0
+    max_position_value: float | None = None
+    """The largest order that stays within `max_participation_pct` of the median day's turnover."""
+    liquid: bool | None = None
+    """False when even one board lot is larger than `max_position_value`; None without volume."""
+    stock_return_20_pct: float | None = None
+    stock_return_60_pct: float | None = None
+    index_return_20_pct: float | None = None
+    index_return_60_pct: float | None = None
+    rs_20_pct: float | None = None
+    """Stock return minus index return over 20 sessions, in percentage points."""
+    rs_60_pct: float | None = None
+    index_as_of: date | None = None
+    sector: SectorStanding | None = None
+    sector_band: SectorBand | None = None
+    notes: list[str] = Field(default_factory=list)
+    """Plain-language lines for the report, in reading order."""
 
 
 class AnalysisResult(Strict):
@@ -443,6 +555,8 @@ class AnalysisResult(Strict):
     base_rates: list[BaseRate] = Field(default_factory=list)
     outlook: list[HorizonOutlook] = Field(default_factory=list)
     """The measured next-day and next-week move distributions. Empty below Tier A."""
+    market_context: MarketContextView | None = None
+    """Liquidity, relative strength and sector standing. None below Tier A."""
     scenarios: list[Scenario] = Field(default_factory=list)
     trade_plans: list[TradePlan] = Field(default_factory=list)
     predictions: list[PredictionSpec] = Field(default_factory=list)

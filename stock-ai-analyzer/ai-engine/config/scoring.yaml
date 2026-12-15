@@ -39,6 +39,12 @@ factors:
     label: "Location in the dealing range"
     weight: 0.08
     trend_type: false
+  # P7-09: the 60-session lead over NEPSE. Shown on every report; its weight is set by the
+  # research on the policy's own trades (docs/planning/phase-7-expert-advisor.md, P7-09).
+  relative_strength:
+    label: "Strength vs NEPSE"
+    weight: 0.0
+    trend_type: false
 
 adx:
   trending_above: 25.0
@@ -54,6 +60,15 @@ decision:
   avoid_at_or_below: 40
   buy_at_or_above: 60
   sell_score_at_or_below: 40   # with a bearish CHoCH, while holding
+  # Expert vetoes on opening a long. A good score does not make a stretched or falling chart a buy.
+  overbought_rsi: 80           # RSI 14 at or above this: do not chase, wait for the pullback
+  max_extension_atr: 3.0       # close this many ATR above EMA 21 or more: same
+  block_buy_in_downtrend: true # no new long while close < EMA 200 and EMA 50 < EMA 200
+  # Rule 12: an order may be at most this % of the median day's turnover (close × volume) over
+  # `turnover_sessions`. Bigger orders are sized down; WAIT only when one board lot is too big.
+  liquidity_gate: true
+  max_participation_pct: 10
+  turnover_sessions: 20
 
 tier_quality_cap:
   A: 1.00

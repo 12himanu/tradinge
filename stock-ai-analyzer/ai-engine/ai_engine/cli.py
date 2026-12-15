@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -179,7 +180,51 @@ def main(argv: list[str] | None = None) -> int:
     analyze.add_argument("--config-dir", dest="config_dir", type=Path, default=PROJECT_ROOT / "config")
     analyze.add_argument("--quiet", action="store_true", help="Only write the JSON result")
 
+    backtest = subparsers.add_parser("backtest", help="Replay the decision policy over stored history")
+    backtest.add_argument("--bars", type=Path, required=True, help="CSV: symbol,date,OHLC,volume")
+    backtest.add_argument("--from", dest="start", default="2021-01-01", help="First signal date (YYYY-MM-DD)")
+    backtest.add_argument("--symbols", nargs="*", default=None, help="Only these symbols")
+    backtest.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
+    backtest.add_argument("--out", type=Path, default=Path("backtest-report.md"))
+    backtest.add_argument("--trades", type=Path, default=Path("backtest-trades.csv"))
+    backtest.add_argument("--config-dir", dest="config_dir", type=Path, default=PROJECT_ROOT / "config")
+    backtest.add_argument(
+        "--index", type=Path, default=None, help="NEPSE index closes: CSV date,close (or the bars export)"
+    )
+    backtest.add_argument("--sectors", type=Path, default=None, help="CSV symbol,sector for sector strength")
+    backtest.add_argument(
+        "--slippage-base", dest="slippage_base", type=float, default=0.1, help="Per-side slippage, %%"
+    )
+    backtest.add_argument(
+        "--slippage-impact",
+        dest="slippage_impact",
+        type=float,
+        default=0.5,
+        help="Extra per-side slippage, %% × sqrt(order value / median daily turnover)",
+    )
+    backtest.add_argument(
+        "--ablations",
+        action="store_true",
+        help="Also replay the stop floor and rule 10 alone, and the no-market / score-80 entry filters",
+    )
+
+    quick = subparsers.add_parser("backtest-quick", help="Replay the quick-trend setup over stored history")
+    quick.add_argument("--bars", type=Path, required=True, help="CSV: symbol,date,OHLC,volume")
+    quick.add_argument("--from", dest="start", default="2021-01-01", help="First signal date (YYYY-MM-DD)")
+    quick.add_argument("--out", type=Path, default=Path("quick-trend-report.md"))
+    quick.add_argument("--trades", type=Path, default=Path("quick-trend-trades.csv"))
+
+    odds_cmd = subparsers.add_parser("odds", help="Build the measured-odds table from backtest trades")
+    odds_cmd.add_argument("--trades", type=Path, required=True, help="trades.csv from `backtest`")
+    odds_cmd.add_argument("--out", type=Path, default=PROJECT_ROOT / "config" / "setup_odds.json")
+
     args = parser.parse_args(argv)
+    if args.command == "odds":
+        return _odds(args)
+    if args.command == "backtest":
+        return _backtest(args)
+    if args.command == "backtest-quick":
+        return _backtest_quick(args)
     try:
         config = load_engine_config(args.config_dir)
         bars = read_csv(args.csv)
@@ -198,6 +243,73 @@ def main(argv: list[str] | None = None) -> int:
     total_ms = sum(timing.duration_ms for timing in result.timings)
     print(f"[{total_ms} ms · {len(result.evidence)} evidence items]", file=sys.stderr)
     return 0
+
+
+def _odds(args: argparse.Namespace) -> int:
+    import json
+
+    from ai_engine.analysis import odds
+
+    table = odds.build_from_csv(args.trades)
+    args.out.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    print(
+        f"wrote {args.out}: {len(table['buckets'])} buckets, {table['from']} to {table['to']}",
+        file=sys.stderr,
+    )
+    return 0
+
+
+def _backtest(args: argparse.Namespace) -> int:
+    from ai_engine.backtest import replay
+    from ai_engine.backtest.simulate import Costs
+
+    config = load_engine_config(args.config_dir)
+    market = replay.load_bars(args.bars)
+    if args.symbols:
+        wanted = {symbol.upper() for symbol in args.symbols}
+        market = {symbol: bars for symbol, bars in market.items() if symbol.upper() in wanted}
+    start = datetime.fromisoformat(args.start).replace(tzinfo=UTC)
+    costs = Costs(slippage_base_pct=args.slippage_base, slippage_impact_pct=args.slippage_impact)
+    horizon = config.style("swing").horizon_bars
+    print(f"replaying {len(market)} symbols from {start.date()} on {args.workers} workers…", file=sys.stderr)
+    from ai_engine.backtest import market as market_context
+
+    index = market_context.load_index(args.index) if args.index else None
+    sectors = market_context.load_sectors(args.sectors) if args.sectors else None
+    trades = replay.run(
+        market,
+        config,
+        start=start,
+        costs=costs,
+        workers=args.workers,
+        ablations=args.ablations,
+        index=index,
+        sectors=sectors,
+    )
+    benchmark = replay.random_entry_benchmark(market, start, horizon, costs)
+    text = replay.report(trades, start=start, benchmark_pct=benchmark, horizon=horizon)
+    args.out.write_text(text, encoding="utf-8", newline="\n")
+    replay.write_trades(trades, args.trades)
+    print(f"wrote {args.out} and {args.trades} ({len(trades)} trades)", file=sys.stderr)
+    return 0
+
+
+def _backtest_quick(args: argparse.Namespace) -> int:
+    from ai_engine.backtest import quick
+
+    market = replay_bars(args.bars)
+    start = datetime.fromisoformat(args.start).replace(tzinfo=UTC)
+    trades = quick.run(market, start=start)
+    args.out.write_text(quick.report(trades, start=start), encoding="utf-8", newline="\n")
+    quick.write_trades(trades, args.trades)
+    print(f"wrote {args.out} and {args.trades} ({len(trades)} trades)", file=sys.stderr)
+    return 0
+
+
+def replay_bars(path: Path) -> dict[str, list[Bar]]:
+    from ai_engine.backtest import replay
+
+    return replay.load_bars(path)
 
 
 if __name__ == "__main__":

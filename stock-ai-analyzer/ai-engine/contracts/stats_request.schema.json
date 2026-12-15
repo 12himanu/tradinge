@@ -1,0 +1,96 @@
+{
+  "$defs": {
+    "CloseSeries": {
+      "additionalProperties": false,
+      "properties": {
+        "closes": {
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "title": "Closes",
+          "type": "array"
+        },
+        "dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Dates",
+          "type": "array"
+        },
+        "key": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "dates",
+        "closes"
+      ],
+      "title": "CloseSeries",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "benchmark": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Benchmark"
+    },
+    "compare_sessions": {
+      "default": 250,
+      "maximum": 2000,
+      "minimum": 20,
+      "title": "Compare Sessions",
+      "type": "integer"
+    },
+    "correlation_window": {
+      "default": 120,
+      "maximum": 1000,
+      "minimum": 20,
+      "title": "Correlation Window",
+      "type": "integer"
+    },
+    "rolling_window": {
+      "default": 60,
+      "maximum": 250,
+      "minimum": 20,
+      "title": "Rolling Window",
+      "type": "integer"
+    },
+    "series": {
+      "items": {
+        "$ref": "#/$defs/CloseSeries"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Series",
+      "type": "array"
+    }
+  },
+  "required": [
+    "series"
+  ],
+  "title": "StatsRequest",
+  "type": "object"
+}

@@ -1,0 +1,151 @@
+{
+  "$defs": {
+    "Bar": {
+      "additionalProperties": false,
+      "description": "One OHLCV bar. Timestamps are UTC instants (daily bars sit at 00:00 UTC).",
+      "properties": {
+        "close": {
+          "exclusiveMinimum": 0,
+          "title": "Close",
+          "type": "number"
+        },
+        "date": {
+          "format": "date-time",
+          "title": "Date",
+          "type": "string"
+        },
+        "high": {
+          "exclusiveMinimum": 0,
+          "title": "High",
+          "type": "number"
+        },
+        "low": {
+          "exclusiveMinimum": 0,
+          "title": "Low",
+          "type": "number"
+        },
+        "open": {
+          "exclusiveMinimum": 0,
+          "title": "Open",
+          "type": "number"
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume"
+        }
+      },
+      "required": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "title": "Bar",
+      "type": "object"
+    },
+    "IndexClose": {
+      "additionalProperties": false,
+      "description": "One daily close of the NEPSE index.",
+      "properties": {
+        "close": {
+          "exclusiveMinimum": 0,
+          "title": "Close",
+          "type": "number"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "close"
+      ],
+      "title": "IndexClose",
+      "type": "object"
+    },
+    "PulseStock": {
+      "additionalProperties": false,
+      "properties": {
+        "bars": {
+          "items": {
+            "$ref": "#/$defs/Bar"
+          },
+          "minItems": 1,
+          "title": "Bars",
+          "type": "array"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sector"
+        },
+        "symbol": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "bars"
+      ],
+      "title": "PulseStock",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "index": {
+      "items": {
+        "$ref": "#/$defs/IndexClose"
+      },
+      "title": "Index",
+      "type": "array"
+    },
+    "stocks": {
+      "items": {
+        "$ref": "#/$defs/PulseStock"
+      },
+      "minItems": 1,
+      "title": "Stocks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "stocks"
+  ],
+  "title": "PulseRequest",
+  "type": "object"
+}

@@ -15,6 +15,7 @@ from ai_engine.pipeline.evidence import EvidenceStore
 from ai_engine.schemas.analysis import (
     AnalysisRequest,
     DataTier,
+    MarketContextView,
     PatternResult,
     SmcResult,
     StageTiming,
@@ -39,6 +40,8 @@ class AnalysisContext:
     levels: LevelSet | None = None
     patterns: list[PatternResult] = field(default_factory=list)
     smc: SmcResult | None = None
+    market: MarketContextView | None = None
+    """Liquidity, relative strength and sector; set before risk so sizing respects liquidity."""
     warnings: list[str] = field(default_factory=list)
     timings: list[StageTiming] = field(default_factory=list)
     progress: ProgressCallback | None = None

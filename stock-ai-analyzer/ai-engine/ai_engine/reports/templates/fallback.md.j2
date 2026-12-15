@@ -27,9 +27,30 @@ As of {{ result.as_of.strftime("%Y-%m-%d") }} · last price {{ result.last_price
 - {{ condition }}
 {% endfor %}
 {% endif %}
+{% if playbook %}
+{% set risk_npr = playbook.quantity * (playbook.entry_price - playbook.stop_price) %}
+
+## How to trade it
+
+- **{{ "Buy" if result.decision.action == "buy" else "If it triggers, buy" }}** {{ playbook.quantity }} shares near {{ playbook.entry_price|price(tier) }} (about NPR {{ "{:,.0f}".format(playbook.position_value) }}, {{ "%.0f"|format(playbook.position_pct) }}% of the account){{ (". " ~ playbook.size_note ~ ".") if playbook.size_note else "" }}
+- **Stop** {{ playbook.stop_price|price(tier) }} on a daily close. That risks about NPR {{ "{:,.0f}".format(risk_npr) }} ({{ "%.1f"|format(playbook.risk_pct) }}% of the price), which the size is built around: a loss here is small and planned.
+{% if playbook.targets %}
+- **Take profit** on part of the position at {{ playbook.targets[0]|price(tier) }}{{ (", and the rest at " ~ (playbook.targets[1]|price(tier))) if playbook.targets|length > 1 else "" }}. Once the first target is hit, move the stop up to your entry so the trade cannot turn into a loss.
+{% endif %}
+- **Walk away** without buying if price closes below {{ playbook.stop_price|price(tier) }} before the entry triggers.
+- NEPSE settles T+2 and allows no short selling, so plan to hold at least three sessions and never average down below the stop.
+{% endif %}
 {% if unrealized_r is not none %}
 
 Open position: {{ "%+.2f"|format(unrealized_r) }}R unrealised.
+{% endif %}
+{% if result.market_context and result.market_context.notes %}
+
+## Market context
+
+{% for note in result.market_context.notes %}
+- {{ note }}
+{% endfor %}
 {% endif %}
 {% if technical_summary %}
 
@@ -123,7 +144,10 @@ Dropped for lack of data, weight redistributed: {{ result.score.dropped_factors|
 - Targets {% for target in plan.targets %}{{ target|price(tier) }}{{ ", " if not loop.last else "" }}{% endfor %}
 
 - Risk {{ "%.2f"|format(plan.risk_pct) }}% · reward {{ "%.2f"|format(plan.reward_pct) }}% · R:R {{ "%.2f"|format(plan.rr_gross) }} gross, {{ "%.2f"|format(plan.rr_net) }} net
-- Size {{ plan.quantity }} shares ≈ {{ "%.2f"|format(plan.position_value) }} ({{ "%.1f"|format(plan.position_pct) }}% of the account)
+- Size {{ plan.quantity }} shares ≈ {{ "%.2f"|format(plan.position_value) }} ({{ "%.1f"|format(plan.position_pct) }}% of the account){{ (" · " ~ plan.size_note) if plan.size_note else "" }}
+{% if plan.measured_odds %}
+- Measured odds: {{ plan.measured_odds.text }}{{ (" " ~ plan.measured_odds.live.text) if plan.measured_odds.live else "" }}
+{% endif %}
 {% if not plan.viable %}
 - Why not: {{ plan.reasons|join("; ") }}{{ " — viable at an entry of %s"|format(plan.viable_at_price|price(tier)) if plan.viable_at_price is not none else "" }}
 {% endif %}

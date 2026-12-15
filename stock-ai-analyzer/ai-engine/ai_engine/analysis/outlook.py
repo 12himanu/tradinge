@@ -5,19 +5,19 @@ probability; the analyst may not state a number that no stage computed. So the o
 to "what happens next" is a measurement of what happened the other times, and that is all this
 module produces: over the symbol's own history, the distribution of the N-bar move from a close.
 
-Two numbers per horizon carry it:
+Two parts per horizon carry it:
 
-* **How often it went up** — the share of N-bar moves that closed higher. On most NEPSE symbols
-  this sits near half, which is the point: it is the baseline any signal has to beat, and a signal
-  that does not beat it is not an edge.
+* **How often it went up, down, or stayed flat** — the shares of N-bar moves that closed higher,
+  lower, or unchanged. On most NEPSE symbols the first two sit near half, which is the baseline any
+  signal has to beat, and a signal that does not beat it is not an edge.
 * **Where most moves landed** — the 10th to 90th percentile of the N-bar move, as a price band
   around the last close. Not a target and not a limit: one move in five finished outside it, by
   construction.
 
-Both are unconditional. They describe the instrument, not today's setup — conditioning on the
-current signal is what `base_rates` does, with its own sample size attached. Reading the two
-together is the whole point: the base rate says what this signal has been worth, and the
-distribution says what a day on this stock is worth without any signal at all.
+All are unconditional. They describe the instrument, not today's setup — conditioning on the
+current signal is what `base_rates` does, with its own sample size attached. Reading them together
+is the whole point: the base rate says what this signal has been worth, and the distribution says
+what a day on this stock is worth without any signal at all.
 
 No look-ahead is possible here — every move is measured between two closes already in the history
 — but the truncation rule from `base_rates` still applies: the last N bars start no move, because
@@ -93,6 +93,8 @@ def compute(
                 label=label,
                 sample=sample,
                 up_rate=round(float(np.mean(moves > 0)), 4),
+                down_rate=round(float(np.mean(moves < 0)), 4),
+                flat_rate=round(float(np.mean(moves == 0)), 4),
                 median_move_pct=round(median_pct, 3),
                 typical_move_pct=round(float(np.median(np.abs(moves))), 3),
                 low_move_pct=round(low_pct, 3),

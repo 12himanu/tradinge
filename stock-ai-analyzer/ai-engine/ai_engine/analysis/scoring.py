@@ -184,10 +184,10 @@ def room_to_move(price: float, levels: LevelSet, atr_value: float) -> FactorInpu
 
     distance = (resistance.low - price) / atr_value
     value = clamp((distance - 0.5) / 1.5, -1.0, 1.0)
-    note = f"{distance:.1f} x ATR to resistance at {resistance.low:.2f}"
+    note = f"{distance:.1f} × ATR to resistance at {resistance.low:.2f}"
     if support is not None:
         downside = (price - support.high) / atr_value
-        note += f", {downside:.1f} x ATR to support at {support.high:.2f}"
+        note += f", {downside:.1f} × ATR to support at {support.high:.2f}"
     return FactorInput(round(value, 4), note)
 
 

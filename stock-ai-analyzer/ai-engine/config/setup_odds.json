@@ -1,0 +1,239 @@
+{
+ "buckets": {
+  "60-69": {
+   "avg_r": 0.0183,
+   "trades": 170,
+   "win_high": 0.5197,
+   "win_low": 0.422,
+   "win_rate": 0.4706
+  },
+  "60-69|20M+|market": {
+   "avg_r": -0.3149,
+   "trades": 4,
+   "win_high": 0.7698,
+   "win_low": 0.2302,
+   "win_rate": 0.5
+  },
+  "60-69|20M+|pullback": {
+   "avg_r": -0.3194,
+   "trades": 72,
+   "win_high": 0.4076,
+   "win_low": 0.2666,
+   "win_rate": 0.3333
+  },
+  "60-69|5-20M|market": {
+   "avg_r": -0.7618,
+   "trades": 3,
+   "win_high": 0.3538,
+   "win_low": 0.0,
+   "win_rate": 0.0
+  },
+  "60-69|5-20M|pullback": {
+   "avg_r": 0.2957,
+   "trades": 58,
+   "win_high": 0.6493,
+   "win_low": 0.4849,
+   "win_rate": 0.569
+  },
+  "60-69|<5M|market": {
+   "avg_r": 0.2455,
+   "trades": 5,
+   "win_high": 0.8201,
+   "win_low": 0.3304,
+   "win_rate": 0.6
+  },
+  "60-69|<5M|pullback": {
+   "avg_r": 0.4027,
+   "trades": 28,
+   "win_high": 0.748,
+   "win_low": 0.5219,
+   "win_rate": 0.6429
+  },
+  "60-69|market": {
+   "avg_r": -0.1931,
+   "trades": 12,
+   "win_high": 0.5981,
+   "win_low": 0.2553,
+   "win_rate": 0.4167
+  },
+  "60-69|pullback": {
+   "avg_r": 0.0343,
+   "trades": 158,
+   "win_high": 0.5256,
+   "win_low": 0.4243,
+   "win_rate": 0.4747
+  },
+  "70-79": {
+   "avg_r": -0.0559,
+   "trades": 517,
+   "win_high": 0.4322,
+   "win_low": 0.3769,
+   "win_rate": 0.4043
+  },
+  "70-79|20M+|market": {
+   "avg_r": -0.7792,
+   "trades": 27,
+   "win_high": 0.339,
+   "win_low": 0.1373,
+   "win_rate": 0.2222
+  },
+  "70-79|20M+|pullback": {
+   "avg_r": -0.2923,
+   "trades": 186,
+   "win_high": 0.3899,
+   "win_low": 0.301,
+   "win_rate": 0.3441
+  },
+  "70-79|5-20M|market": {
+   "avg_r": 0.004,
+   "trades": 22,
+   "win_high": 0.4542,
+   "win_low": 0.2074,
+   "win_rate": 0.3182
+  },
+  "70-79|5-20M|pullback": {
+   "avg_r": -0.0111,
+   "trades": 178,
+   "win_high": 0.4523,
+   "win_low": 0.3584,
+   "win_rate": 0.4045
+  },
+  "70-79|<5M|market": {
+   "avg_r": 0.0707,
+   "trades": 9,
+   "win_high": 0.6484,
+   "win_low": 0.2576,
+   "win_rate": 0.4444
+  },
+  "70-79|<5M|pullback": {
+   "avg_r": 0.5028,
+   "trades": 95,
+   "win_high": 0.6521,
+   "win_low": 0.5238,
+   "win_rate": 0.5895
+  },
+  "70-79|market": {
+   "avg_r": -0.3502,
+   "trades": 58,
+   "win_high": 0.3746,
+   "win_low": 0.223,
+   "win_rate": 0.2931
+  },
+  "70-79|pullback": {
+   "avg_r": -0.0187,
+   "trades": 459,
+   "win_high": 0.448,
+   "win_low": 0.3891,
+   "win_rate": 0.4183
+  },
+  "80-89": {
+   "avg_r": 0.1658,
+   "trades": 785,
+   "win_high": 0.4354,
+   "win_low": 0.3904,
+   "win_rate": 0.4127
+  },
+  "80-89|20M+|market": {
+   "avg_r": -0.0284,
+   "trades": 73,
+   "win_high": 0.3739,
+   "win_low": 0.2375,
+   "win_rate": 0.3014
+  },
+  "80-89|20M+|pullback": {
+   "avg_r": -0.057,
+   "trades": 311,
+   "win_high": 0.3957,
+   "win_low": 0.3261,
+   "win_rate": 0.3601
+  },
+  "80-89|5-20M|market": {
+   "avg_r": -0.5833,
+   "trades": 37,
+   "win_high": 0.3433,
+   "win_low": 0.165,
+   "win_rate": 0.2432
+  },
+  "80-89|5-20M|pullback": {
+   "avg_r": 0.2155,
+   "trades": 238,
+   "win_high": 0.4827,
+   "win_low": 0.4005,
+   "win_rate": 0.4412
+  },
+  "80-89|<5M|market": {
+   "avg_r": 0.858,
+   "trades": 20,
+   "win_high": 0.6377,
+   "win_low": 0.3623,
+   "win_rate": 0.5
+  },
+  "80-89|<5M|pullback": {
+   "avg_r": 0.9722,
+   "trades": 106,
+   "win_high": 0.6807,
+   "win_low": 0.5609,
+   "win_rate": 0.6226
+  },
+  "80-89|market": {
+   "avg_r": -0.05,
+   "trades": 130,
+   "win_high": 0.3696,
+   "win_low": 0.2657,
+   "win_rate": 0.3154
+  },
+  "80-89|pullback": {
+   "avg_r": 0.2086,
+   "trades": 655,
+   "win_high": 0.457,
+   "win_low": 0.4075,
+   "win_rate": 0.4321
+  },
+  "90+": {
+   "avg_r": -0.4894,
+   "trades": 12,
+   "win_high": 0.5182,
+   "win_low": 0.1886,
+   "win_rate": 0.3333
+  },
+  "90+|20M+|pullback": {
+   "avg_r": -0.3519,
+   "trades": 3,
+   "win_high": 0.6788,
+   "win_low": 0.1058,
+   "win_rate": 0.3333
+  },
+  "90+|5-20M|pullback": {
+   "avg_r": -0.9019,
+   "trades": 6,
+   "win_high": 0.4253,
+   "win_low": 0.0513,
+   "win_rate": 0.1667
+  },
+  "90+|<5M|pullback": {
+   "avg_r": 0.1978,
+   "trades": 3,
+   "win_high": 0.8942,
+   "win_low": 0.3212,
+   "win_rate": 0.6667
+  },
+  "90+|pullback": {
+   "avg_r": -0.4894,
+   "trades": 12,
+   "win_high": 0.5182,
+   "win_low": 0.1886,
+   "win_rate": 0.3333
+  },
+  "all": {
+   "avg_r": 0.0664,
+   "trades": 1484,
+   "win_high": 0.4322,
+   "win_low": 0.3995,
+   "win_rate": 0.4158
+  }
+ },
+ "from": "2021-01-03",
+ "min_sample": 30,
+ "to": "2026-11-06",
+ "version": 1
+}

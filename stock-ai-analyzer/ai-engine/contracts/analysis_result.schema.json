@@ -472,7 +472,7 @@
     },
     "HorizonOutlook": {
       "additionalProperties": false,
-      "description": "What one horizon has been worth on this instrument, measured (ai_engine/analysis/outlook.py).\n\nA description of the past, never a forecast of the next move: `up_rate` is the share of N-bar\nmoves that closed higher, and the band is the 10th-90th percentile of them. One move in five\nfinished outside that band. Everything is null when `sample` is too small to say anything.",
+      "description": "What one horizon has been worth on this instrument, measured (ai_engine/analysis/outlook.py).\n\nA description of the past, never a forecast of the next move: the rates give the share of\nN-bar moves that closed higher, lower, or unchanged, and the band is the 10th-90th percentile\nof them. One move in five finished outside that band. Everything is null when `sample` is too\nsmall to say anything.",
       "properties": {
         "band_high": {
           "anyOf": [
@@ -511,6 +511,34 @@
           },
           "title": "Base Rates",
           "type": "array"
+        },
+        "down_rate": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Down Rate"
+        },
+        "flat_rate": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Flat Rate"
         },
         "high_move_pct": {
           "anyOf": [
@@ -793,6 +821,281 @@
         "strength"
       ],
       "title": "Level",
+      "type": "object"
+    },
+    "LiveRecord": {
+      "additionalProperties": false,
+      "description": "The user's own resolved trades in this setup's score band (P6-12), supplied by Laravel.",
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "trades": {
+          "minimum": 0,
+          "title": "Trades",
+          "type": "integer"
+        },
+        "win_rate": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Win Rate",
+          "type": "number"
+        }
+      },
+      "required": [
+        "text",
+        "win_rate",
+        "trades"
+      ],
+      "title": "LiveRecord",
+      "type": "object"
+    },
+    "MarketContextView": {
+      "additionalProperties": false,
+      "description": "How the stock stands against the market, its sector and its own liquidity (P7-09..P7-11).\n\nEvery number is measured on the bars and closes sent, up to the analysis date.",
+      "properties": {
+        "index_as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Index As Of"
+        },
+        "index_return_20_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Index Return 20 Pct"
+        },
+        "index_return_60_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Index Return 60 Pct"
+        },
+        "liquid": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Liquid"
+        },
+        "max_participation_pct": {
+          "default": 10.0,
+          "title": "Max Participation Pct",
+          "type": "number"
+        },
+        "max_position_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Position Value"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "rs_20_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rs 20 Pct"
+        },
+        "rs_60_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rs 60 Pct"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SectorStanding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sector_band": {
+          "anyOf": [
+            {
+              "enum": [
+                "leading",
+                "middle",
+                "lagging"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sector Band"
+        },
+        "stock_return_20_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stock Return 20 Pct"
+        },
+        "stock_return_60_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stock Return 60 Pct"
+        },
+        "turnover_median": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Turnover Median"
+        },
+        "turnover_sessions": {
+          "default": 20,
+          "title": "Turnover Sessions",
+          "type": "integer"
+        }
+      },
+      "title": "MarketContextView",
+      "type": "object"
+    },
+    "MeasuredOdds": {
+      "additionalProperties": false,
+      "description": "How setups like this plan's did in the policy backtest (`config/setup_odds.json`).\n\nA setup score ranks; this is the record behind the rank: the bucket's win rate with an 80%\nWilson range, its average R after costs and its sample size.",
+      "properties": {
+        "avg_r": {
+          "title": "Avg R",
+          "type": "number"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "live": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LiveRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "period": {
+          "title": "Period",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "trades": {
+          "minimum": 1,
+          "title": "Trades",
+          "type": "integer"
+        },
+        "win_high": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Win High",
+          "type": "number"
+        },
+        "win_low": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Win Low",
+          "type": "number"
+        },
+        "win_rate": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Win Rate",
+          "type": "number"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "trades",
+        "win_rate",
+        "win_low",
+        "win_high",
+        "avg_r",
+        "period",
+        "text"
+      ],
+      "title": "MeasuredOdds",
       "type": "object"
     },
     "NarrativeSection": {
@@ -1398,6 +1701,53 @@
       "title": "ScoreBreakdown",
       "type": "object"
     },
+    "SectorStanding": {
+      "additionalProperties": false,
+      "description": "Where the stock's sector stands today, measured by Laravel across every ordinary share (P7-10).\n\nThe engine sees one stock at a time, so it cannot rank sectors itself.",
+      "properties": {
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "As Of"
+        },
+        "count": {
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "rank": {
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "return_20d_pct": {
+          "title": "Return 20D Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "return_20d_pct",
+        "rank",
+        "count"
+      ],
+      "title": "SectorStanding",
+      "type": "object"
+    },
     "SmcResult": {
       "additionalProperties": false,
       "properties": {
@@ -1608,6 +1958,17 @@
           "default": null,
           "title": "Evidence Id"
         },
+        "measured_odds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeasuredOdds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "position_pct": {
           "minimum": 0,
           "title": "Position Pct",
@@ -1645,6 +2006,18 @@
         "rr_net": {
           "title": "Rr Net",
           "type": "number"
+        },
+        "size_factor": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Size Factor",
+          "type": "number"
+        },
+        "size_note": {
+          "default": "",
+          "title": "Size Note",
+          "type": "string"
         },
         "stop_basis": {
           "default": "",
@@ -1820,6 +2193,17 @@
       },
       "title": "Levels",
       "type": "array"
+    },
+    "market_context": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MarketContextView"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "narrative": {
       "anyOf": [

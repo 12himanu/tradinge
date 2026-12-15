@@ -109,7 +109,7 @@ async def analyze(
             num_ctx=profile.text.num_ctx or DEFAULT_NUM_CTX,
             timeout_seconds=settings.analyst_timeout_seconds,
         )
-        if settings.analyst_enabled
+        if settings.analyst_enabled and payload.narrative
         else None
     )
 

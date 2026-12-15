@@ -1,0 +1,418 @@
+{
+  "$defs": {
+    "ComparePoint": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "values": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Values",
+          "type": "object"
+        }
+      },
+      "required": [
+        "date",
+        "values"
+      ],
+      "title": "ComparePoint",
+      "type": "object"
+    },
+    "CorrelationMatrix": {
+      "additionalProperties": false,
+      "properties": {
+        "keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Keys",
+          "type": "array"
+        },
+        "matrix": {
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "title": "Matrix",
+          "type": "array"
+        },
+        "sessions": {
+          "title": "Sessions",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "keys",
+        "matrix",
+        "sessions"
+      ],
+      "title": "CorrelationMatrix",
+      "type": "object"
+    },
+    "Drawdown": {
+      "additionalProperties": false,
+      "properties": {
+        "max_pct": {
+          "title": "Max Pct",
+          "type": "number"
+        },
+        "peak": {
+          "format": "date",
+          "title": "Peak",
+          "type": "string"
+        },
+        "recovered": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recovered"
+        },
+        "trough": {
+          "format": "date",
+          "title": "Trough",
+          "type": "string"
+        }
+      },
+      "required": [
+        "max_pct",
+        "peak",
+        "trough",
+        "recovered"
+      ],
+      "title": "Drawdown",
+      "type": "object"
+    },
+    "MonthSeason": {
+      "additionalProperties": false,
+      "properties": {
+        "average_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Average Pct"
+        },
+        "median_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Pct"
+        },
+        "month": {
+          "maximum": 12,
+          "minimum": 1,
+          "title": "Month",
+          "type": "integer"
+        },
+        "up_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Up Pct"
+        },
+        "years": {
+          "title": "Years",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "month",
+        "average_pct",
+        "median_pct",
+        "up_pct",
+        "years"
+      ],
+      "title": "MonthSeason",
+      "type": "object"
+    },
+    "PeriodReturn": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "return_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Return Pct"
+        },
+        "sessions": {
+          "title": "Sessions",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "sessions",
+        "return_pct"
+      ],
+      "title": "PeriodReturn",
+      "type": "object"
+    },
+    "RollingPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "date",
+        "value"
+      ],
+      "title": "RollingPoint",
+      "type": "object"
+    },
+    "SeriesStats": {
+      "additionalProperties": false,
+      "properties": {
+        "annual_volatility_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Annual Volatility Pct"
+        },
+        "benchmark_sessions": {
+          "title": "Benchmark Sessions",
+          "type": "integer"
+        },
+        "beta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Beta"
+        },
+        "correlation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Correlation"
+        },
+        "drawdown": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Drawdown"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "first_date": {
+          "format": "date",
+          "title": "First Date",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "last_close": {
+          "title": "Last Close",
+          "type": "number"
+        },
+        "last_date": {
+          "format": "date",
+          "title": "Last Date",
+          "type": "string"
+        },
+        "returns": {
+          "items": {
+            "$ref": "#/$defs/PeriodReturn"
+          },
+          "title": "Returns",
+          "type": "array"
+        },
+        "rolling_beta": {
+          "items": {
+            "$ref": "#/$defs/RollingPoint"
+          },
+          "title": "Rolling Beta",
+          "type": "array"
+        },
+        "seasonality": {
+          "items": {
+            "$ref": "#/$defs/MonthSeason"
+          },
+          "title": "Seasonality",
+          "type": "array"
+        },
+        "sessions": {
+          "title": "Sessions",
+          "type": "integer"
+        },
+        "sessions_per_year": {
+          "title": "Sessions Per Year",
+          "type": "number"
+        },
+        "years": {
+          "items": {
+            "$ref": "#/$defs/YearReturn"
+          },
+          "title": "Years",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "sessions",
+        "first_date",
+        "last_date",
+        "last_close",
+        "returns",
+        "years",
+        "seasonality",
+        "annual_volatility_pct",
+        "sessions_per_year",
+        "drawdown",
+        "beta",
+        "correlation",
+        "benchmark_sessions",
+        "rolling_beta"
+      ],
+      "title": "SeriesStats",
+      "type": "object"
+    },
+    "YearReturn": {
+      "additionalProperties": false,
+      "properties": {
+        "partial": {
+          "title": "Partial",
+          "type": "boolean"
+        },
+        "return_pct": {
+          "title": "Return Pct",
+          "type": "number"
+        },
+        "sessions": {
+          "title": "Sessions",
+          "type": "integer"
+        },
+        "year": {
+          "title": "Year",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "year",
+        "return_pct",
+        "sessions",
+        "partial"
+      ],
+      "title": "YearReturn",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "as_of": {
+      "format": "date",
+      "title": "As Of",
+      "type": "string"
+    },
+    "benchmark": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Benchmark"
+    },
+    "compare": {
+      "items": {
+        "$ref": "#/$defs/ComparePoint"
+      },
+      "title": "Compare",
+      "type": "array"
+    },
+    "correlation": {
+      "$ref": "#/$defs/CorrelationMatrix"
+    },
+    "series": {
+      "items": {
+        "$ref": "#/$defs/SeriesStats"
+      },
+      "title": "Series",
+      "type": "array"
+    }
+  },
+  "required": [
+    "as_of",
+    "benchmark",
+    "series",
+    "correlation",
+    "compare"
+  ],
+  "title": "StatsResult",
+  "type": "object"
+}

@@ -13,8 +13,20 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from ai_engine.schemas.alpha import AlphaRequest, AlphaResult
 from ai_engine.schemas.analysis import AnalysisRequest, AnalysisResult
 from ai_engine.schemas.models import ErrorResponse, HealthResponse, ModelsResponse
+from ai_engine.schemas.portfolio import PortfolioRequest, PortfolioRisk
+from ai_engine.schemas.profile import ProfileRequest, StockProfile
+from ai_engine.schemas.pulse import PulseRequest, PulseResult
+from ai_engine.schemas.quant import QuantRequest, StrategiesResult
+from ai_engine.schemas.review import (
+    ReviewSummary,
+    ReviewSummaryRequest,
+    ReviewTradesRequest,
+    ReviewTradesResult,
+)
+from ai_engine.schemas.stats import StatsRequest, StatsResult
 
 CONTRACTS_DIR = Path(__file__).resolve().parent.parent / "contracts"
 
@@ -24,6 +36,22 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "models_response": ModelsResponse,
     "analysis_request": AnalysisRequest,
     "analysis_result": AnalysisResult,
+    "stock_profile_request": ProfileRequest,
+    "stock_profile": StockProfile,
+    "pulse_request": PulseRequest,
+    "pulse_result": PulseResult,
+    "strategies_request": QuantRequest,
+    "strategies_result": StrategiesResult,
+    "alpha_portfolio_request": AlphaRequest,
+    "alpha_portfolio_result": AlphaResult,
+    "quick_trend_trades_request": ReviewTradesRequest,
+    "quick_trend_trades_result": ReviewTradesResult,
+    "quick_trend_summary_request": ReviewSummaryRequest,
+    "quick_trend_summary": ReviewSummary,
+    "stats_request": StatsRequest,
+    "stats_result": StatsResult,
+    "portfolio_risk_request": PortfolioRequest,
+    "portfolio_risk": PortfolioRisk,
 }
 
 

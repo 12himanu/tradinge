@@ -1,0 +1,96 @@
+{
+  "$defs": {
+    "ReviewTrade": {
+      "additionalProperties": false,
+      "properties": {
+        "breakeven": {
+          "title": "Breakeven",
+          "type": "boolean"
+        },
+        "entry": {
+          "title": "Entry",
+          "type": "number"
+        },
+        "entry_date": {
+          "format": "date",
+          "title": "Entry Date",
+          "type": "string"
+        },
+        "exit": {
+          "title": "Exit",
+          "type": "number"
+        },
+        "exit_date": {
+          "format": "date",
+          "title": "Exit Date",
+          "type": "string"
+        },
+        "r_net": {
+          "title": "R Net",
+          "type": "number"
+        },
+        "reason": {
+          "enum": [
+            "stop",
+            "target",
+            "time"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "return_pct": {
+          "title": "Return Pct",
+          "type": "number"
+        },
+        "signal_date": {
+          "format": "date",
+          "title": "Signal Date",
+          "type": "string"
+        },
+        "stop": {
+          "title": "Stop",
+          "type": "number"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "number"
+        }
+      },
+      "required": [
+        "symbol",
+        "signal_date",
+        "entry_date",
+        "exit_date",
+        "entry",
+        "stop",
+        "target",
+        "exit",
+        "reason",
+        "breakeven",
+        "r_net",
+        "return_pct"
+      ],
+      "title": "ReviewTrade",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "trades": {
+      "items": {
+        "$ref": "#/$defs/ReviewTrade"
+      },
+      "title": "Trades",
+      "type": "array"
+    }
+  },
+  "required": [
+    "trades"
+  ],
+  "title": "ReviewTradesResult",
+  "type": "object"
+}

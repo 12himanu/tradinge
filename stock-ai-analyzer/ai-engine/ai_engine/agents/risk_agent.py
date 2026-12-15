@@ -30,6 +30,7 @@ def run(
     *,
     primary_pattern: PatternResult | None,
     bias: Direction,
+    setup_score: int | None = None,
 ) -> RiskView:
     series, levels = context.series, context.levels
     if series is None or levels is None:
@@ -47,6 +48,8 @@ def run(
         smc_zones=_usable_zones(context.smc),
         last_structural_low=_last_structural_low(context),
         pattern_target=None if primary_pattern is None else primary_pattern.measured_target,
+        setup_score=setup_score,
+        max_position_value=None if context.market is None else context.market.max_position_value,
     )
 
     plans = risk.build_plans(inputs)

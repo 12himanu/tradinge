@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from ai_engine import __version__
-from ai_engine.api import analyze, health, v1
+from ai_engine.api import alpha, analyze, health, profile, pulse, review, stats, strategies, v1
 from ai_engine.api.analyze import Slots
 from ai_engine.errors import ConfigurationError, EngineError
 from ai_engine.models.ollama import OllamaClient
@@ -67,6 +67,12 @@ def create_app(settings: Settings | None = None, ollama: OllamaClient | None = N
     app.include_router(health.router)
     app.include_router(v1.router)
     app.include_router(analyze.router)
+    app.include_router(pulse.router)
+    app.include_router(strategies.router)
+    app.include_router(alpha.router)
+    app.include_router(review.router)
+    app.include_router(profile.router)
+    app.include_router(stats.router)
 
     @app.exception_handler(EngineError)
     async def handle_engine_error(_: Request, exc: EngineError) -> JSONResponse:

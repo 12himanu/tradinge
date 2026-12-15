@@ -1,0 +1,297 @@
+{
+  "$defs": {
+    "CorrelationMatrix": {
+      "additionalProperties": false,
+      "properties": {
+        "keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Keys",
+          "type": "array"
+        },
+        "matrix": {
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "title": "Matrix",
+          "type": "array"
+        },
+        "sessions": {
+          "title": "Sessions",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "keys",
+        "matrix",
+        "sessions"
+      ],
+      "title": "CorrelationMatrix",
+      "type": "object"
+    },
+    "Drawdown": {
+      "additionalProperties": false,
+      "properties": {
+        "max_pct": {
+          "title": "Max Pct",
+          "type": "number"
+        },
+        "peak": {
+          "format": "date",
+          "title": "Peak",
+          "type": "string"
+        },
+        "recovered": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recovered"
+        },
+        "trough": {
+          "format": "date",
+          "title": "Trough",
+          "type": "string"
+        }
+      },
+      "required": [
+        "max_pct",
+        "peak",
+        "trough",
+        "recovered"
+      ],
+      "title": "Drawdown",
+      "type": "object"
+    },
+    "HoldingRisk": {
+      "additionalProperties": false,
+      "properties": {
+        "annual_volatility_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Annual Volatility Pct"
+        },
+        "benchmark_sessions": {
+          "title": "Benchmark Sessions",
+          "type": "integer"
+        },
+        "beta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Beta"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "last_close": {
+          "title": "Last Close",
+          "type": "number"
+        },
+        "last_date": {
+          "format": "date",
+          "title": "Last Date",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "weight_pct": {
+          "title": "Weight Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "key",
+        "value",
+        "weight_pct",
+        "last_close",
+        "last_date",
+        "annual_volatility_pct",
+        "beta",
+        "benchmark_sessions"
+      ],
+      "title": "HoldingRisk",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "annual_volatility_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Annual Volatility Pct"
+    },
+    "as_of": {
+      "format": "date",
+      "title": "As Of",
+      "type": "string"
+    },
+    "benchmark_sessions": {
+      "title": "Benchmark Sessions",
+      "type": "integer"
+    },
+    "beta": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Beta"
+    },
+    "correlation": {
+      "$ref": "#/$defs/CorrelationMatrix"
+    },
+    "cvar_95_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Cvar 95 Pct"
+    },
+    "cvar_95_value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Cvar 95 Value"
+    },
+    "drawdown": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Drawdown"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "effective_holdings": {
+      "title": "Effective Holdings",
+      "type": "number"
+    },
+    "gross_value": {
+      "title": "Gross Value",
+      "type": "number"
+    },
+    "holdings": {
+      "items": {
+        "$ref": "#/$defs/HoldingRisk"
+      },
+      "title": "Holdings",
+      "type": "array"
+    },
+    "largest_weight_pct": {
+      "title": "Largest Weight Pct",
+      "type": "number"
+    },
+    "net_value": {
+      "title": "Net Value",
+      "type": "number"
+    },
+    "sessions": {
+      "title": "Sessions",
+      "type": "integer"
+    },
+    "var_95_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Var 95 Pct"
+    },
+    "var_95_value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Var 95 Value"
+    },
+    "worst_day_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Worst Day Pct"
+    }
+  },
+  "required": [
+    "as_of",
+    "gross_value",
+    "net_value",
+    "holdings",
+    "largest_weight_pct",
+    "effective_holdings",
+    "sessions",
+    "var_95_pct",
+    "var_95_value",
+    "cvar_95_pct",
+    "cvar_95_value",
+    "worst_day_pct",
+    "annual_volatility_pct",
+    "beta",
+    "benchmark_sessions",
+    "drawdown",
+    "correlation"
+  ],
+  "title": "PortfolioRisk",
+  "type": "object"
+}

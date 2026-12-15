@@ -168,6 +168,54 @@
       "title": "HistoricalContextItem",
       "type": "object"
     },
+    "IndexClose": {
+      "additionalProperties": false,
+      "description": "One daily close of the NEPSE index.",
+      "properties": {
+        "close": {
+          "exclusiveMinimum": 0,
+          "title": "Close",
+          "type": "number"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "close"
+      ],
+      "title": "IndexClose",
+      "type": "object"
+    },
+    "MarketContext": {
+      "additionalProperties": false,
+      "description": "The market around the stock: the NEPSE index and the stock's sector (P7-09, P7-10).",
+      "properties": {
+        "index_closes": {
+          "items": {
+            "$ref": "#/$defs/IndexClose"
+          },
+          "title": "Index Closes",
+          "type": "array"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SectorStanding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "MarketContext",
+      "type": "object"
+    },
     "Position": {
       "additionalProperties": false,
       "properties": {
@@ -221,6 +269,53 @@
         }
       },
       "title": "Position",
+      "type": "object"
+    },
+    "SectorStanding": {
+      "additionalProperties": false,
+      "description": "Where the stock's sector stands today, measured by Laravel across every ordinary share (P7-10).\n\nThe engine sees one stock at a time, so it cannot rank sectors itself.",
+      "properties": {
+        "as_of": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "As Of"
+        },
+        "count": {
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "rank": {
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "return_20d_pct": {
+          "title": "Return 20D Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "return_20d_pct",
+        "rank",
+        "count"
+      ],
+      "title": "SectorStanding",
       "type": "object"
     }
   },
@@ -333,6 +428,22 @@
       ],
       "default": null,
       "title": "Image Path"
+    },
+    "market_context": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MarketContext"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "narrative": {
+      "default": true,
+      "title": "Narrative",
+      "type": "boolean"
     },
     "position": {
       "$ref": "#/$defs/Position"

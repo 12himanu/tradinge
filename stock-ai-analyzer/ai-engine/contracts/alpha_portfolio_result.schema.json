@@ -1,0 +1,710 @@
+{
+  "$defs": {
+    "AlphaBacktest": {
+      "additionalProperties": false,
+      "properties": {
+        "average_trade_pct": {
+          "title": "Average Trade Pct",
+          "type": "number"
+        },
+        "average_weeks_held": {
+          "title": "Average Weeks Held",
+          "type": "number"
+        },
+        "beat_benchmark_years": {
+          "title": "Beat Benchmark Years",
+          "type": "integer"
+        },
+        "benchmark_cagr_pct": {
+          "title": "Benchmark Cagr Pct",
+          "type": "number"
+        },
+        "benchmark_max_drawdown_pct": {
+          "title": "Benchmark Max Drawdown Pct",
+          "type": "number"
+        },
+        "cagr_pct": {
+          "title": "Cagr Pct",
+          "type": "number"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "equity": {
+          "items": {
+            "$ref": "#/$defs/AlphaEquityPoint"
+          },
+          "title": "Equity",
+          "type": "array"
+        },
+        "exits": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Exits",
+          "type": "object"
+        },
+        "gross_cagr_pct": {
+          "title": "Gross Cagr Pct",
+          "type": "number"
+        },
+        "max_drawdown_pct": {
+          "title": "Max Drawdown Pct",
+          "type": "number"
+        },
+        "robustness": {
+          "items": {
+            "$ref": "#/$defs/AlphaGridRow"
+          },
+          "title": "Robustness",
+          "type": "array"
+        },
+        "sharpe": {
+          "title": "Sharpe",
+          "type": "number"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "trades": {
+          "title": "Trades",
+          "type": "integer"
+        },
+        "turnover_pct": {
+          "title": "Turnover Pct",
+          "type": "number"
+        },
+        "weeks": {
+          "title": "Weeks",
+          "type": "integer"
+        },
+        "win_rate_pct": {
+          "title": "Win Rate Pct",
+          "type": "number"
+        },
+        "years": {
+          "items": {
+            "$ref": "#/$defs/AlphaYear"
+          },
+          "title": "Years",
+          "type": "array"
+        },
+        "years_count": {
+          "title": "Years Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "weeks",
+        "cagr_pct",
+        "gross_cagr_pct",
+        "benchmark_cagr_pct",
+        "max_drawdown_pct",
+        "benchmark_max_drawdown_pct",
+        "sharpe",
+        "trades",
+        "win_rate_pct",
+        "average_trade_pct",
+        "average_weeks_held",
+        "turnover_pct",
+        "beat_benchmark_years",
+        "years_count",
+        "exits",
+        "equity",
+        "years",
+        "robustness"
+      ],
+      "title": "AlphaBacktest",
+      "type": "object"
+    },
+    "AlphaCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "percentile": {
+          "title": "Percentile",
+          "type": "number"
+        },
+        "price": {
+          "title": "Price",
+          "type": "number"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sector"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "why_not": {
+          "title": "Why Not",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "sector",
+        "price",
+        "rank",
+        "percentile",
+        "why_not"
+      ],
+      "title": "AlphaCandidate",
+      "type": "object"
+    },
+    "AlphaEntry": {
+      "additionalProperties": false,
+      "description": "A share joining the portfolio at this review.",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "percentile": {
+          "title": "Percentile",
+          "type": "number"
+        },
+        "price": {
+          "title": "Price",
+          "type": "number"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "reasons": {
+          "items": {
+            "$ref": "#/$defs/FactorContribution"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sector"
+        },
+        "stop_price": {
+          "title": "Stop Price",
+          "type": "number"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "term_ends_on": {
+          "format": "date",
+          "title": "Term Ends On",
+          "type": "string"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "sector",
+        "price",
+        "rank",
+        "percentile",
+        "stop_price",
+        "term_ends_on",
+        "reasons",
+        "why"
+      ],
+      "title": "AlphaEntry",
+      "type": "object"
+    },
+    "AlphaEquityPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "benchmark": {
+          "title": "Benchmark",
+          "type": "number"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "gross": {
+          "title": "Gross",
+          "type": "number"
+        },
+        "portfolio": {
+          "title": "Portfolio",
+          "type": "number"
+        }
+      },
+      "required": [
+        "date",
+        "portfolio",
+        "gross",
+        "benchmark"
+      ],
+      "title": "AlphaEquityPoint",
+      "type": "object"
+    },
+    "AlphaExit": {
+      "additionalProperties": false,
+      "description": "A share leaving the portfolio at this review.",
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "entry_price": {
+          "title": "Entry Price",
+          "type": "number"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "net_return_pct": {
+          "title": "Net Return Pct",
+          "type": "number"
+        },
+        "opened_on": {
+          "format": "date",
+          "title": "Opened On",
+          "type": "string"
+        },
+        "percentile": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Percentile"
+        },
+        "price": {
+          "title": "Price",
+          "type": "number"
+        },
+        "return_pct": {
+          "title": "Return Pct",
+          "type": "number"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sector"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "weeks_held": {
+          "title": "Weeks Held",
+          "type": "number"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "sector",
+        "opened_on",
+        "entry_price",
+        "price",
+        "weeks_held",
+        "return_pct",
+        "net_return_pct",
+        "percentile",
+        "code",
+        "why"
+      ],
+      "title": "AlphaExit",
+      "type": "object"
+    },
+    "AlphaGridRow": {
+      "additionalProperties": false,
+      "properties": {
+        "cagr_pct": {
+          "title": "Cagr Pct",
+          "type": "number"
+        },
+        "max_drawdown_pct": {
+          "title": "Max Drawdown Pct",
+          "type": "number"
+        },
+        "stops": {
+          "title": "Stops",
+          "type": "boolean"
+        },
+        "term_weeks": {
+          "title": "Term Weeks",
+          "type": "integer"
+        },
+        "trades": {
+          "title": "Trades",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "term_weeks",
+        "stops",
+        "cagr_pct",
+        "max_drawdown_pct",
+        "trades"
+      ],
+      "title": "AlphaGridRow",
+      "type": "object"
+    },
+    "AlphaPosition": {
+      "additionalProperties": false,
+      "description": "A share held after this review: kept from last week, renewed, or new today.",
+      "properties": {
+        "entry_price": {
+          "title": "Entry Price",
+          "type": "number"
+        },
+        "high_since_entry": {
+          "title": "High Since Entry",
+          "type": "number"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "net_return_pct": {
+          "title": "Net Return Pct",
+          "type": "number"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        },
+        "opened_on": {
+          "format": "date",
+          "title": "Opened On",
+          "type": "string"
+        },
+        "percentile": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Percentile"
+        },
+        "price": {
+          "title": "Price",
+          "type": "number"
+        },
+        "return_pct": {
+          "title": "Return Pct",
+          "type": "number"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sector"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "stop_price": {
+          "title": "Stop Price",
+          "type": "number"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "term_ends_on": {
+          "format": "date",
+          "title": "Term Ends On",
+          "type": "string"
+        },
+        "trail_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Trail Price"
+        },
+        "weeks_held": {
+          "title": "Weeks Held",
+          "type": "number"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "sector",
+        "opened_on",
+        "entry_price",
+        "price",
+        "weeks_held",
+        "term_ends_on",
+        "return_pct",
+        "net_return_pct",
+        "high_since_entry",
+        "stop_price",
+        "trail_price",
+        "percentile",
+        "status",
+        "note"
+      ],
+      "title": "AlphaPosition",
+      "type": "object"
+    },
+    "AlphaWeek": {
+      "additionalProperties": false,
+      "properties": {
+        "benchmark_pct": {
+          "title": "Benchmark Pct",
+          "type": "number"
+        },
+        "return_pct": {
+          "title": "Return Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "return_pct",
+        "benchmark_pct"
+      ],
+      "title": "AlphaWeek",
+      "type": "object"
+    },
+    "AlphaYear": {
+      "additionalProperties": false,
+      "properties": {
+        "benchmark_pct": {
+          "title": "Benchmark Pct",
+          "type": "number"
+        },
+        "gross_pct": {
+          "title": "Gross Pct",
+          "type": "number"
+        },
+        "portfolio_pct": {
+          "title": "Portfolio Pct",
+          "type": "number"
+        },
+        "year": {
+          "title": "Year",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "year",
+        "portfolio_pct",
+        "gross_pct",
+        "benchmark_pct"
+      ],
+      "title": "AlphaYear",
+      "type": "object"
+    },
+    "FactorContribution": {
+      "additionalProperties": false,
+      "properties": {
+        "contribution": {
+          "title": "Contribution",
+          "type": "number"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "contribution"
+      ],
+      "title": "FactorContribution",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "as_of": {
+      "format": "date",
+      "title": "As Of",
+      "type": "string"
+    },
+    "backtest": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AlphaBacktest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "caveats": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Caveats",
+      "type": "array"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/AlphaEntry"
+      },
+      "title": "Entries",
+      "type": "array"
+    },
+    "exits": {
+      "items": {
+        "$ref": "#/$defs/AlphaExit"
+      },
+      "title": "Exits",
+      "type": "array"
+    },
+    "holdings": {
+      "items": {
+        "$ref": "#/$defs/AlphaPosition"
+      },
+      "title": "Holdings",
+      "type": "array"
+    },
+    "next_review_on": {
+      "format": "date",
+      "title": "Next Review On",
+      "type": "string"
+    },
+    "rules": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Rules",
+      "type": "array"
+    },
+    "slots": {
+      "title": "Slots",
+      "type": "integer"
+    },
+    "universe": {
+      "title": "Universe",
+      "type": "integer"
+    },
+    "watchlist": {
+      "items": {
+        "$ref": "#/$defs/AlphaCandidate"
+      },
+      "title": "Watchlist",
+      "type": "array"
+    },
+    "week": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AlphaWeek"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "as_of",
+    "next_review_on",
+    "universe",
+    "slots",
+    "entries",
+    "exits",
+    "holdings",
+    "watchlist",
+    "week",
+    "backtest",
+    "rules",
+    "caveats"
+  ],
+  "title": "AlphaResult",
+  "type": "object"
+}

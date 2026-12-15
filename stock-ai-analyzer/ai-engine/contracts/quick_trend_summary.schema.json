@@ -1,0 +1,199 @@
+{
+  "$defs": {
+    "PeriodStats": {
+      "additionalProperties": false,
+      "properties": {
+        "average_r": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Average R"
+        },
+        "period": {
+          "title": "Period",
+          "type": "string"
+        },
+        "total_r": {
+          "title": "Total R",
+          "type": "number"
+        },
+        "trades": {
+          "title": "Trades",
+          "type": "integer"
+        },
+        "win_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Win Rate"
+        }
+      },
+      "required": [
+        "period",
+        "trades",
+        "win_rate",
+        "average_r",
+        "total_r"
+      ],
+      "title": "PeriodStats",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "average_loss_r": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Average Loss R"
+    },
+    "average_r": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Average R"
+    },
+    "average_win_r": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Average Win R"
+    },
+    "by_market": {
+      "items": {
+        "$ref": "#/$defs/PeriodStats"
+      },
+      "title": "By Market",
+      "type": "array"
+    },
+    "by_month": {
+      "items": {
+        "$ref": "#/$defs/PeriodStats"
+      },
+      "title": "By Month",
+      "type": "array"
+    },
+    "by_year": {
+      "items": {
+        "$ref": "#/$defs/PeriodStats"
+      },
+      "title": "By Year",
+      "type": "array"
+    },
+    "end": {
+      "format": "date",
+      "title": "End",
+      "type": "string"
+    },
+    "exits": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Exits",
+      "type": "object"
+    },
+    "max_drawdown_r": {
+      "title": "Max Drawdown R",
+      "type": "number"
+    },
+    "median_r": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Median R"
+    },
+    "months": {
+      "title": "Months",
+      "type": "integer"
+    },
+    "months_positive": {
+      "title": "Months Positive",
+      "type": "integer"
+    },
+    "profit_factor": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Profit Factor"
+    },
+    "start": {
+      "format": "date",
+      "title": "Start",
+      "type": "string"
+    },
+    "total_r": {
+      "title": "Total R",
+      "type": "number"
+    },
+    "trades": {
+      "title": "Trades",
+      "type": "integer"
+    },
+    "win_rate": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Win Rate"
+    }
+  },
+  "required": [
+    "start",
+    "end",
+    "trades",
+    "win_rate",
+    "average_r",
+    "median_r",
+    "total_r",
+    "profit_factor",
+    "max_drawdown_r",
+    "average_win_r",
+    "average_loss_r",
+    "months",
+    "months_positive",
+    "exits",
+    "by_year",
+    "by_month"
+  ],
+  "title": "ReviewSummary",
+  "type": "object"
+}

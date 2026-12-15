@@ -1,0 +1,177 @@
+{
+  "$defs": {
+    "Bar": {
+      "additionalProperties": false,
+      "description": "One OHLCV bar. Timestamps are UTC instants (daily bars sit at 00:00 UTC).",
+      "properties": {
+        "close": {
+          "exclusiveMinimum": 0,
+          "title": "Close",
+          "type": "number"
+        },
+        "date": {
+          "format": "date-time",
+          "title": "Date",
+          "type": "string"
+        },
+        "high": {
+          "exclusiveMinimum": 0,
+          "title": "High",
+          "type": "number"
+        },
+        "low": {
+          "exclusiveMinimum": 0,
+          "title": "Low",
+          "type": "number"
+        },
+        "open": {
+          "exclusiveMinimum": 0,
+          "title": "Open",
+          "type": "number"
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume"
+        }
+      },
+      "required": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "title": "Bar",
+      "type": "object"
+    },
+    "IndexClose": {
+      "additionalProperties": false,
+      "description": "One daily close of the NEPSE index.",
+      "properties": {
+        "close": {
+          "exclusiveMinimum": 0,
+          "title": "Close",
+          "type": "number"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "close"
+      ],
+      "title": "IndexClose",
+      "type": "object"
+    },
+    "TrackPrior": {
+      "additionalProperties": false,
+      "description": "The market-wide record the stock's own record is blended with.",
+      "properties": {
+        "average_r": {
+          "title": "Average R",
+          "type": "number"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "trades": {
+          "minimum": 1,
+          "title": "Trades",
+          "type": "integer"
+        },
+        "win_rate": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Win Rate",
+          "type": "number"
+        }
+      },
+      "required": [
+        "trades",
+        "win_rate",
+        "average_r",
+        "source"
+      ],
+      "title": "TrackPrior",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "bars": {
+      "items": {
+        "$ref": "#/$defs/Bar"
+      },
+      "minItems": 1,
+      "title": "Bars",
+      "type": "array"
+    },
+    "index": {
+      "items": {
+        "$ref": "#/$defs/IndexClose"
+      },
+      "title": "Index",
+      "type": "array"
+    },
+    "name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Name"
+    },
+    "prior": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TrackPrior"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "sector": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sector"
+    },
+    "symbol": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Symbol",
+      "type": "string"
+    }
+  },
+  "required": [
+    "symbol",
+    "bars"
+  ],
+  "title": "ProfileRequest",
+  "type": "object"
+}

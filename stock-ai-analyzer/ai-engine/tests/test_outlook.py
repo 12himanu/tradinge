@@ -69,8 +69,24 @@ def test_a_flat_history_has_no_direction_to_report() -> None:
     day = outlook.compute(series_from([100.0] * 120))[0]
 
     assert day.up_rate == 0.0  # not a single move closed higher
+    assert day.down_rate == 0.0
+    assert day.flat_rate == 1.0
     assert day.median_move_pct == 0.0
     assert day.typical_move_pct == 0.0
+
+
+def test_it_reports_higher_lower_and_unchanged_shares_separately() -> None:
+    closes = [100.0]
+    for _ in range(40):
+        closes.extend((101.0, 100.0, 100.0))
+
+    day = outlook.compute(series_from(closes))[0]
+
+    assert day.up_rate == pytest.approx(1 / 3, abs=0.001)
+    assert day.down_rate == pytest.approx(1 / 3, abs=0.001)
+    assert day.flat_rate == pytest.approx(1 / 3, abs=0.001)
+    rates = (day.up_rate, day.down_rate, day.flat_rate)
+    assert sum(rate or 0.0 for rate in rates) == pytest.approx(1.0, abs=0.0002)
 
 
 def test_too_short_a_history_reports_the_sample_and_no_numbers() -> None:
@@ -79,6 +95,8 @@ def test_too_short_a_history_reports_the_sample_and_no_numbers() -> None:
 
     assert day.sample == 9
     assert day.up_rate is None
+    assert day.down_rate is None
+    assert day.flat_rate is None
     assert day.band_low is None
 
 

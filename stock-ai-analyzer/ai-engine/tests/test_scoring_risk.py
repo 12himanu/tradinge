@@ -171,6 +171,47 @@ def test_position_size_respects_the_risk_budget_and_the_cap(engine_config: Engin
         assert plan.quantity % inputs.account.lot_size == 0
 
 
+def test_a_score_below_the_cut_off_halves_the_size_and_says_why(engine_config: EngineConfig) -> None:
+    """P7-13b: BUYs scoring under 80 broke even in the backtest, so they risk half the budget."""
+    full = risk.build_plans(_inputs(engine_config, setup_score=85))
+    half = risk.build_plans(_inputs(engine_config, setup_score=72))
+    assert full
+    assert len(full) == len(half)
+    for big, small in zip(full, half, strict=True):
+        assert big.size_factor == 1.0
+        assert big.size_note == ""
+        assert small.size_factor == 0.5
+        assert "score 72 is below 80" in small.size_note
+        # Same trade, half the shares: within a board lot of exactly half.
+        assert abs(small.quantity - big.quantity / 2) <= 10
+        # Prices, gates and viability do not move, so neither does the decision.
+        assert (small.entry_price, small.stop_price, small.targets) == (
+            big.entry_price,
+            big.stop_price,
+            big.targets,
+        )
+        assert small.viable == big.viable
+        assert small.rr_net == big.rr_net
+
+
+def test_no_score_and_a_score_at_the_cut_off_are_full_size(engine_config: EngineConfig) -> None:
+    for score in (None, 80):
+        assert all(
+            plan.size_factor == 1.0 for plan in risk.build_plans(_inputs(engine_config, setup_score=score))
+        )
+
+
+def test_half_size_never_rounds_a_tradeable_plan_to_zero(engine_config: EngineConfig) -> None:
+    """A budget that buys one lot at full size buys one lot at half size, not none."""
+    small_account = AccountSettings(equity=20_000, risk_pct=1.0, max_position_pct=100, lot_size=10)
+    full = risk.build_plans(_inputs(engine_config, account=small_account, setup_score=90))
+    half = risk.build_plans(_inputs(engine_config, account=small_account, setup_score=65))
+    for big, small in zip(full, half, strict=True):
+        if big.quantity > 0:
+            assert small.quantity >= 10
+            assert small.viable == big.viable
+
+
 def test_a_stop_wider_than_the_style_limit_is_not_viable(engine_config: EngineConfig) -> None:
     """A 10 x ATR stop must be rejected, with the reason stated."""
     series = syn.trend(120, seed=8, slope=1.0)
@@ -244,3 +285,55 @@ def test_unrealized_r_uses_the_position_stop_as_the_unit(engine_config: EngineCo
         ),
     )
     assert risk.unrealized_r(inputs) == pytest.approx(1.0, abs=0.01)
+
+
+def test_a_stop_inside_one_days_range_is_widened_to_the_style_minimum(engine_config: EngineConfig) -> None:
+    """A stop 0.5 x ATR away is hit by ordinary noise; it is pushed out to min_stop_atr and re-priced."""
+    series = syn.trend(120, seed=8, slope=1.0)
+    inputs = _inputs(
+        engine_config,
+        atr=40.0,
+        levels=LevelSet(
+            supports=[
+                LevelZone(low=series.last_close - 2, high=series.last_close, touches=3, last_touch_index=110)
+            ],
+            resistances=[
+                LevelZone(
+                    low=series.last_close + 150, high=series.last_close + 160, touches=2, last_touch_index=100
+                )
+            ],
+        ),
+    )
+    minimum = inputs.style.min_stop_atr * inputs.atr
+    plans = risk.build_plans(inputs)
+    assert plans
+    for plan in plans:
+        assert plan.entry_price - plan.stop_price >= minimum - 1e-6
+    assert any("widened" in plan.stop_basis for plan in plans)
+
+
+def test_the_liquidity_cap_shrinks_the_order_and_says_why(engine_config: EngineConfig) -> None:
+    """Rule 12 (revised): an order may not be worth more than a tenth of a typical day's trading."""
+    free = risk.build_plans(_inputs(engine_config, setup_score=85))
+    entry = free[0].entry_price
+    cap = entry * 30  # room for 30 shares
+    capped = risk.build_plans(_inputs(engine_config, setup_score=85, max_position_value=cap))
+    for big, small in zip(free, capped, strict=True):
+        assert small.quantity <= cap / small.entry_price
+        assert small.quantity % 10 == 0
+        if big.quantity > small.quantity > 0:
+            assert "Capped at" in small.size_note
+        assert (small.entry_price, small.stop_price, small.rr_net) == (
+            big.entry_price,
+            big.stop_price,
+            big.rr_net,
+        )
+
+
+def test_a_share_too_thin_for_one_lot_has_no_viable_plan(engine_config: EngineConfig) -> None:
+    plans = risk.build_plans(_inputs(engine_config, setup_score=65, max_position_value=50.0))
+    assert plans
+    for plan in plans:
+        assert plan.quantity == 0
+        assert not plan.viable
+        assert "One board lot is more than a typical day's trading can absorb" in plan.reasons

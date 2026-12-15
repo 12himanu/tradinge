@@ -6,7 +6,7 @@ import pytest
 
 from ai_engine.analysis.decision_policy import PolicyInputs, decide
 from ai_engine.pipeline.config import EngineConfig
-from ai_engine.schemas.analysis import TradePlan
+from ai_engine.schemas.analysis import MarketContextView, TradePlan
 
 
 def plan(*, viable: bool = True, trigger_met: bool = False, **overrides: object) -> TradePlan:
@@ -159,3 +159,143 @@ def test_every_decision_explains_itself(engine_config: EngineConfig) -> None:
         assert decision.rationale
         if decision.action in {"wait", "hold"}:
             assert decision.conditions
+
+
+# --------------------------------------------------------------------------- expert vetoes
+
+
+def test_row_10_overbought_rsi_waits_for_the_pullback_instead_of_buying(engine_config: EngineConfig) -> None:
+    pullback = plan(entry_type="pullback", trigger_type="touch", trigger_price=530.0, entry_price=530.0)
+    decision = decide(
+        inputs(setup_score=75, plans=[plan(trigger_met=True), pullback], rsi=87.0),
+        engine_config.scoring,
+    )
+    assert (decision.action, decision.rule_id) == ("wait", 10)
+    assert "RSI is 87" in decision.rationale
+    assert "530.00" in decision.conditions[0]
+
+
+def test_row_10_price_stretched_far_above_ema21_also_waits(engine_config: EngineConfig) -> None:
+    decision = decide(
+        inputs(setup_score=75, plans=[plan(trigger_met=True)], rsi=65.0, ema_21=500.0, atr=10.0),
+        engine_config.scoring,
+    )
+    assert (decision.action, decision.rule_id) == ("wait", 10)
+
+
+def test_row_11_no_new_long_below_a_falling_200_day_average(engine_config: EngineConfig) -> None:
+    decision = decide(
+        inputs(setup_score=75, plans=[plan(trigger_met=True)], rsi=60.0, ema_50=560.0, ema_200=600.0),
+        engine_config.scoring,
+    )
+    assert (decision.action, decision.rule_id) == ("wait", 11)
+    assert "600.00" in decision.conditions[0]
+
+
+def test_a_healthy_trend_with_a_triggered_plan_still_buys(engine_config: EngineConfig) -> None:
+    decision = decide(
+        inputs(
+            setup_score=75,
+            plans=[plan(trigger_met=True)],
+            rsi=62.0,
+            ema_21=540.0,
+            ema_50=520.0,
+            ema_200=480.0,
+            atr=12.0,
+        ),
+        engine_config.scoring,
+    )
+    assert (decision.action, decision.rule_id) == ("buy", 6)
+    assert decision.rationale.startswith("Buy. The trend is up")
+
+
+def healthy(**overrides: object) -> PolicyInputs:
+    """A triggered BUY in an up-trend: what rules 10 to 12 can still veto."""
+    values: dict[str, object] = {
+        "setup_score": 75,
+        "plans": [plan(trigger_met=True)],
+        "rsi": 62.0,
+        "ema_21": 540.0,
+        "ema_50": 520.0,
+        "ema_200": 480.0,
+        "atr": 12.0,
+    }
+    values.update(overrides)
+    return inputs(**values)
+
+
+def test_row_12_a_share_too_thin_to_trade_is_not_bought(engine_config: EngineConfig) -> None:
+    market = MarketContextView(turnover_median=850_000.0, liquid=False)
+    decision = decide(healthy(market=market), engine_config.scoring)
+    assert (decision.action, decision.rule_id) == ("wait", 12)
+    assert "Too thin to get in and out" in decision.rationale
+    assert "850,000" in decision.rationale
+    assert "under 10% of a typical day" in decision.conditions[0]
+
+
+def test_row_12_wins_over_the_chase_veto(engine_config: EngineConfig) -> None:
+    market = MarketContextView(turnover_median=500_000.0, liquid=False)
+    decision = decide(healthy(market=market, rsi=88.0), engine_config.scoring)
+    assert decision.rule_id == 12
+
+
+def test_row_12_is_skipped_without_volume_or_when_switched_off(engine_config: EngineConfig) -> None:
+    unknown = MarketContextView(turnover_median=None, liquid=None)
+    assert decide(healthy(market=unknown), engine_config.scoring).rule_id == 6
+
+    thin = MarketContextView(turnover_median=500_000.0, liquid=False)
+    off = engine_config.scoring.model_copy(
+        update={"decision": engine_config.scoring.decision.model_copy(update={"liquidity_gate": False})}
+    )
+    assert decide(healthy(market=thin), off).rule_id == 6
+
+
+def test_row_12_never_applies_to_a_position_already_held(engine_config: EngineConfig) -> None:
+    thin = MarketContextView(turnover_median=500_000.0, liquid=False)
+    assert decide(inputs(holding=True, setup_score=75, market=thin), engine_config.scoring).action == "hold"
+
+
+def test_a_buy_in_a_laggard_says_so_without_changing_the_action(engine_config: EngineConfig) -> None:
+    laggard = MarketContextView(turnover_median=9e6, liquid=True, rs_60_pct=-8.5)
+    decision = decide(healthy(market=laggard), engine_config.scoring)
+    assert (decision.action, decision.rule_id) == ("buy", 6)
+    assert "trails NEPSE by 8.5 points" in decision.rationale
+
+
+def test_a_buy_in_a_weak_sector_names_the_missing_tailwind(engine_config: EngineConfig) -> None:
+    leader = MarketContextView(turnover_median=9e6, liquid=True, rs_60_pct=12.0, sector_band="lagging")
+    decision = decide(healthy(market=leader), engine_config.scoring)
+    assert decision.action == "buy"
+    assert "no tailwind from its peers" in decision.rationale
+
+
+def test_vetoes_never_apply_to_a_position_already_held(engine_config: EngineConfig) -> None:
+    decision = decide(inputs(holding=True, setup_score=75, rsi=90.0), engine_config.scoring)
+    assert decision.action == "hold"
+
+
+def test_no_edge_names_the_breakout_and_breakdown_prices(engine_config: EngineConfig) -> None:
+    decision = decide(
+        inputs(setup_score=50, support=(520.0, 530.0), resistance=(570.0, 580.0)),
+        engine_config.scoring,
+    )
+    assert decision.rule_id == 9
+    assert any("580.00" in condition for condition in decision.conditions)
+    assert any("520.00" in condition for condition in decision.conditions)
+
+
+def test_row_10_points_at_support_below_price_when_no_pullback_plan_is_viable(
+    engine_config: EngineConfig,
+) -> None:
+    decision = decide(
+        inputs(setup_score=75, plans=[plan(trigger_met=True)], rsi=85.0, pullback_support=(1025.0, 1046.0)),
+        engine_config.scoring,
+    )
+    assert decision.rule_id == 10
+    assert "1025.00 to 1046.00" in decision.conditions[0]
+
+
+def test_row_8_names_the_price_where_the_trade_becomes_worth_taking(engine_config: EngineConfig) -> None:
+    decision = decide(inputs(setup_score=75, plans=[plan(viable=False)]), engine_config.scoring)
+    assert decision.rule_id == 8
+    assert "from about 548.00" in decision.rationale

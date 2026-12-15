@@ -39,6 +39,17 @@ class RiskInputs:
 
     last_structural_low: float | None = None
     pattern_target: float | None = None
+    setup_score: int | None = None
+    """Below `full_size_min_score` the plan is sized at `reduced_size_factor` of the budget."""
+    max_position_value: float | None = None
+    """Liquidity cap (rule 12): the order may not be worth more than this. None = no volume data."""
+
+    @property
+    def size_factor(self) -> float:
+        cut = self.risk_config.full_size_min_score
+        if self.setup_score is None or self.setup_score >= cut:
+            return 1.0
+        return self.risk_config.reduced_size_factor
 
 
 def build_plans(inputs: RiskInputs) -> list[TradePlan]:
@@ -175,6 +186,16 @@ def _assemble(
     stop_basis: str,
     skip_levels: list[LevelZone] | None = None,
 ) -> TradePlan | None:
+    minimum_distance = inputs.style.min_stop_atr * inputs.atr
+    if 0 < entry - stop < minimum_distance:
+        stop = entry - minimum_distance
+        stop_basis = (
+            f"{stop_basis}; widened to {inputs.style.min_stop_atr:.1f} × ATR, because a closer stop sits "
+            "inside one ordinary day's range"
+        )
+    if stop <= 0:
+        return None
+
     targets = _targets(inputs, entry, skip=skip_levels or [])
     if not targets:
         return None
@@ -190,12 +211,34 @@ def _assemble(
     rr_gross = (first_target - entry) / risk_per_share
     rr_net = (first_target - entry - cost * entry) / (risk_per_share + cost * entry)
 
-    quantity, position_value, position_pct = _size(inputs, entry, risk_per_share, cost)
+    factor = inputs.size_factor
+    full_quantity, _, _ = _size(inputs, entry, risk_per_share, cost, liquidity_cap=False)
+    wanted, _, _ = _size(inputs, entry, risk_per_share, cost, factor=factor, liquidity_cap=False)
+    quantity, position_value, position_pct = _size(inputs, entry, risk_per_share, cost, factor=factor)
+    if quantity <= 0 < full_quantity:
+        # Reduced size never makes a plan untradeable: take one board lot instead, if the share
+        # trades enough for even that.
+        quantity, position_value, position_pct = _one_lot(inputs, entry)
+    notes: list[str] = []
+    if factor < 1:
+        notes.append(
+            f"Half size: score {inputs.setup_score} is below {inputs.risk_config.full_size_min_score}, "
+            "and setups like this only broke even in the backtest"
+            if factor == 0.5
+            else f"Reduced to {factor:.0%} of the normal risk: score {inputs.setup_score} is below "
+            f"{inputs.risk_config.full_size_min_score}"
+        )
+    if 0 < quantity < wanted and inputs.max_position_value is not None:
+        notes.append(
+            f"Capped at {quantity} shares (about {inputs.max_position_value:,.0f}): a bigger order would "
+            "be too large a share of a typical day's trading to fill and exit cleanly"
+        )
+    size_note = "; ".join(notes)
     reasons: list[str] = []
     stop_distance_atr = risk_per_share / inputs.atr
     if stop_distance_atr > inputs.style.max_stop_atr:
         reasons.append(
-            f"Stop is {stop_distance_atr:.1f} x ATR, wider than the {inputs.style.max_stop_atr:.1f} x ATR "
+            f"Stop is {stop_distance_atr:.1f} × ATR, wider than the {inputs.style.max_stop_atr:.1f} × ATR "
             f"limit for this style"
         )
     if risk_pct > inputs.style.max_stop_pct:
@@ -205,7 +248,11 @@ def _assemble(
             f"Net R:R {rr_net:.2f} is below the {inputs.style.min_rr_net:.1f} minimum for this style"
         )
     if quantity <= 0:
-        reasons.append("Position size rounds to zero lots at this risk budget")
+        reasons.append(
+            "One board lot is more than a typical day's trading can absorb"
+            if full_quantity > 0 and inputs.max_position_value is not None
+            else "Position size rounds to zero lots at this risk budget"
+        )
 
     viable = not reasons
     return TradePlan(
@@ -223,6 +270,8 @@ def _assemble(
         quantity=quantity,
         position_value=round(position_value, 2),
         position_pct=round(position_pct, 2),
+        size_factor=factor,
+        size_note=size_note,
         viable=viable,
         trigger_met=_trigger_met(inputs, trigger_type, trigger_price),
         reasons=reasons,
@@ -256,18 +305,38 @@ def _targets(inputs: RiskInputs, entry: float, *, skip: list[LevelZone]) -> list
     return candidates[:2]
 
 
-def _size(inputs: RiskInputs, entry: float, risk_per_share: float, cost: float) -> tuple[int, float, float]:
-    """Quantity from the risk budget, capped by the position limit and rounded to whole lots."""
+def _size(
+    inputs: RiskInputs,
+    entry: float,
+    risk_per_share: float,
+    cost: float,
+    *,
+    factor: float = 1.0,
+    liquidity_cap: bool = True,
+) -> tuple[int, float, float]:
+    """Quantity from the risk budget (times `factor`), capped by the position limit and, unless
+    `liquidity_cap` is off, by the liquidity cap; rounded to whole lots."""
     account = inputs.account
-    budget = account.equity * account.risk_pct / 100
+    budget = account.equity * account.risk_pct / 100 * factor
     per_share_cost = risk_per_share + cost * entry
     if per_share_cost <= 0:
         return 0, 0.0, 0.0
     quantity = math.floor(budget / per_share_cost)
     cap = math.floor(account.equity * account.max_position_pct / 100 / entry)
     quantity = min(quantity, cap)
+    if liquidity_cap and inputs.max_position_value is not None:
+        quantity = min(quantity, math.floor(inputs.max_position_value / entry))
     quantity = quantity - quantity % account.lot_size if account.lot_size > 1 else quantity
     quantity = max(quantity, 0)
+    value = quantity * entry
+    return quantity, value, (value / account.equity * 100 if account.equity else 0.0)
+
+
+def _one_lot(inputs: RiskInputs, entry: float) -> tuple[int, float, float]:
+    account = inputs.account
+    quantity = max(account.lot_size, 1)
+    if inputs.max_position_value is not None and quantity * entry > inputs.max_position_value:
+        return 0, 0.0, 0.0
     value = quantity * entry
     return quantity, value, (value / account.equity * 100 if account.equity else 0.0)
 

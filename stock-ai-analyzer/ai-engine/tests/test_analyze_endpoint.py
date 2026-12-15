@@ -175,3 +175,30 @@ def test_slots_count_up_and_down(limit: int) -> None:
     assert slots.in_use == limit
     slots.release()
     assert slots.try_acquire() is True
+
+
+@pytest.mark.parametrize(("narrative", "expects_analyst"), [(True, True), (False, False)])
+def test_the_scanner_can_skip_the_llm_narrative(
+    app_factory: Callable[..., FastAPI],
+    monkeypatch: pytest.MonkeyPatch,
+    narrative: bool,
+    expects_analyst: bool,
+) -> None:
+    """A bulk scan sends narrative=false: the LLM costs minutes per stock and decides nothing."""
+    import ai_engine.api.analyze as endpoint
+
+    seen: list[object] = []
+    real = endpoint.analyse  # type: ignore[attr-defined]  # re-imported name, patched below
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        seen.append(kwargs.get("analyst"))
+        kwargs["analyst"] = None
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(endpoint, "analyse", spy)
+    client = TestClient(app_factory(analyst_enabled=True))
+
+    response = post(client, analysis_payload(narrative=narrative))
+
+    assert events(response)[-1]["event"] == "result"
+    assert (seen[0] is not None) is expects_analyst

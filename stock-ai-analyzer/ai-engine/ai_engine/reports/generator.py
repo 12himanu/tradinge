@@ -12,7 +12,7 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from ai_engine.schemas.analysis import SMC_FRAMING_NOTE, AnalysisResult, PatternResult
+from ai_engine.schemas.analysis import SMC_FRAMING_NOTE, AnalysisResult, PatternResult, TradePlan
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
 EN_DASH = chr(0x2013)  # zone ranges print as a real en dash: 500.00 - 505.00
@@ -82,4 +82,16 @@ def render_markdown(
         candlesticks=[pattern for pattern in result.patterns if pattern.category == "candlestick"],
         supports=[level for level in result.levels if level.type == "support"],
         resistances=[level for level in result.levels if level.type == "resistance"],
+        playbook=_playbook_plan(result),
     )
+
+
+def _playbook_plan(result: AnalysisResult) -> TradePlan | None:
+    """The plan the advice is about: the triggered one if a buy, else the first viable one."""
+    if result.decision.action not in ("buy", "wait") or result.decision.limited:
+        return None
+    viable = [plan for plan in result.trade_plans if plan.viable and plan.quantity > 0]
+    triggered = next((plan for plan in viable if plan.trigger_met), None)
+    if result.decision.action == "buy":
+        return triggered
+    return next((plan for plan in viable if not plan.trigger_met), None)

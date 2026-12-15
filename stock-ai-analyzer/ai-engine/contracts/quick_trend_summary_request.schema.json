@@ -1,0 +1,137 @@
+{
+  "$defs": {
+    "IndexClose": {
+      "additionalProperties": false,
+      "description": "One daily close of the NEPSE index.",
+      "properties": {
+        "close": {
+          "exclusiveMinimum": 0,
+          "title": "Close",
+          "type": "number"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "close"
+      ],
+      "title": "IndexClose",
+      "type": "object"
+    },
+    "ReviewTrade": {
+      "additionalProperties": false,
+      "properties": {
+        "breakeven": {
+          "title": "Breakeven",
+          "type": "boolean"
+        },
+        "entry": {
+          "title": "Entry",
+          "type": "number"
+        },
+        "entry_date": {
+          "format": "date",
+          "title": "Entry Date",
+          "type": "string"
+        },
+        "exit": {
+          "title": "Exit",
+          "type": "number"
+        },
+        "exit_date": {
+          "format": "date",
+          "title": "Exit Date",
+          "type": "string"
+        },
+        "r_net": {
+          "title": "R Net",
+          "type": "number"
+        },
+        "reason": {
+          "enum": [
+            "stop",
+            "target",
+            "time"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "return_pct": {
+          "title": "Return Pct",
+          "type": "number"
+        },
+        "signal_date": {
+          "format": "date",
+          "title": "Signal Date",
+          "type": "string"
+        },
+        "stop": {
+          "title": "Stop",
+          "type": "number"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "number"
+        }
+      },
+      "required": [
+        "symbol",
+        "signal_date",
+        "entry_date",
+        "exit_date",
+        "entry",
+        "stop",
+        "target",
+        "exit",
+        "reason",
+        "breakeven",
+        "r_net",
+        "return_pct"
+      ],
+      "title": "ReviewTrade",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "end": {
+      "format": "date",
+      "title": "End",
+      "type": "string"
+    },
+    "index": {
+      "items": {
+        "$ref": "#/$defs/IndexClose"
+      },
+      "title": "Index",
+      "type": "array"
+    },
+    "start": {
+      "format": "date",
+      "title": "Start",
+      "type": "string"
+    },
+    "trades": {
+      "items": {
+        "$ref": "#/$defs/ReviewTrade"
+      },
+      "title": "Trades",
+      "type": "array"
+    }
+  },
+  "required": [
+    "trades",
+    "start",
+    "end"
+  ],
+  "title": "ReviewSummaryRequest",
+  "type": "object"
+}

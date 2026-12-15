@@ -1,0 +1,109 @@
+{
+  "$defs": {
+    "CloseSeries": {
+      "additionalProperties": false,
+      "properties": {
+        "closes": {
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "title": "Closes",
+          "type": "array"
+        },
+        "dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Dates",
+          "type": "array"
+        },
+        "key": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "dates",
+        "closes"
+      ],
+      "title": "CloseSeries",
+      "type": "object"
+    },
+    "Holding": {
+      "additionalProperties": false,
+      "properties": {
+        "quantity": {
+          "exclusiveMinimum": 0,
+          "title": "Quantity",
+          "type": "number"
+        },
+        "series": {
+          "$ref": "#/$defs/CloseSeries"
+        },
+        "side": {
+          "default": "long",
+          "enum": [
+            "long",
+            "short"
+          ],
+          "title": "Side",
+          "type": "string"
+        }
+      },
+      "required": [
+        "series",
+        "quantity"
+      ],
+      "title": "Holding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "benchmark": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CloseSeries"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "holdings": {
+      "items": {
+        "$ref": "#/$defs/Holding"
+      },
+      "maxItems": 60,
+      "minItems": 1,
+      "title": "Holdings",
+      "type": "array"
+    },
+    "window": {
+      "default": 250,
+      "maximum": 1000,
+      "minimum": 60,
+      "title": "Window",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "holdings"
+  ],
+  "title": "PortfolioRequest",
+  "type": "object"
+}

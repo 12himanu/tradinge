@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import time
+from datetime import timedelta
 
 import pytest
 
 from ai_engine.pipeline.config import EngineConfig
 from ai_engine.pipeline.evidence import EvidenceStore
 from ai_engine.pipeline.orchestrator import MIN_BARS_TIER_A, analyse
+from ai_engine.schemas.analysis import IndexClose, MarketContext, SectorStanding
 from tests.analysis_helpers import request_for
 from tests.fixtures import synthetic as syn
 
@@ -231,3 +233,36 @@ def test_the_same_input_gives_the_same_result(engine_config: EngineConfig) -> No
     first = analyse(request, engine_config)
     second = analyse(request, engine_config)
     assert first.model_dump(exclude={"timings"}) == second.model_dump(exclude={"timings"})
+
+
+def test_market_context_reaches_the_result_evidence_and_report(engine_config: EngineConfig) -> None:
+    series = syn.ascending_triangle()
+    last = series.dates[-1].date()
+    closes = [
+        IndexClose(date=last - timedelta(days=offset), close=2000.0 + offset) for offset in range(300, -1, -1)
+    ]
+    sector = SectorStanding(name="Hydro Power", return_20d_pct=3.2, rank=2, count=13, as_of=last)
+    result = analyse(
+        request_for(series, market_context=MarketContext(index_closes=closes, sector=sector)), engine_config
+    )
+
+    market = result.market_context
+    assert market is not None
+    assert market.rs_60_pct is not None
+    assert market.sector_band == "leading"
+    keys = {item.key for item in result.evidence}
+    assert {"relative_strength_60", "relative_strength_20", "sector_rank"} <= keys
+    assert result.score is not None
+    factor = next(item for item in result.score.factors if item.key == "relative_strength")
+    assert factor.available
+    assert result.report_markdown is not None
+    assert "## Market context" in result.report_markdown
+    assert "Hydro Power is ranked 2 of 13 sectors" in result.report_markdown
+
+
+def test_without_market_context_nothing_else_changes(engine_config: EngineConfig) -> None:
+    result = analyse(request_for(syn.ascending_triangle()), engine_config)
+    assert result.market_context is not None
+    assert result.market_context.rs_60_pct is None
+    assert result.score is not None
+    assert "relative_strength" in result.score.dropped_factors

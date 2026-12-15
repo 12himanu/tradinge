@@ -1,0 +1,288 @@
+{
+  "$defs": {
+    "AlphaHolding": {
+      "additionalProperties": false,
+      "description": "A position Laravel holds, as it was opened.",
+      "properties": {
+        "entry_price": {
+          "exclusiveMinimum": 0,
+          "title": "Entry Price",
+          "type": "number"
+        },
+        "opened_on": {
+          "format": "date",
+          "title": "Opened On",
+          "type": "string"
+        },
+        "symbol": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "opened_on",
+        "entry_price"
+      ],
+      "title": "AlphaHolding",
+      "type": "object"
+    },
+    "Fundamentals": {
+      "additionalProperties": false,
+      "description": "merolagani's company snapshot; every figure is optional.",
+      "properties": {
+        "bonus_dividend_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bonus Dividend Pct"
+        },
+        "book_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Book Value"
+        },
+        "cash_dividend_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cash Dividend Pct"
+        },
+        "dividend_fiscal_year": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dividend Fiscal Year"
+        },
+        "eps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eps"
+        },
+        "eps_fiscal_year": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eps Fiscal Year"
+        },
+        "eps_quarter": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eps Quarter"
+        },
+        "market_cap": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Market Cap"
+        },
+        "pbv": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pbv"
+        },
+        "pe_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pe Ratio"
+        }
+      },
+      "title": "Fundamentals",
+      "type": "object"
+    },
+    "QuantStock": {
+      "additionalProperties": false,
+      "description": "One share's whole daily history, as columns (oldest first) to keep the request small.",
+      "properties": {
+        "close": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Close",
+          "type": "array"
+        },
+        "dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Dates",
+          "type": "array"
+        },
+        "fundamentals": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fundamentals"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "open": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Open",
+          "type": "array"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sector"
+        },
+        "symbol": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Symbol",
+          "type": "string"
+        },
+        "volume": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Volume",
+          "type": "array"
+        }
+      },
+      "required": [
+        "symbol",
+        "dates",
+        "open",
+        "close",
+        "volume"
+      ],
+      "title": "QuantStock",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "holdings": {
+      "items": {
+        "$ref": "#/$defs/AlphaHolding"
+      },
+      "title": "Holdings",
+      "type": "array"
+    },
+    "previous_review": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Previous Review"
+    },
+    "stocks": {
+      "items": {
+        "$ref": "#/$defs/QuantStock"
+      },
+      "minItems": 1,
+      "title": "Stocks",
+      "type": "array"
+    },
+    "with_backtest": {
+      "default": true,
+      "title": "With Backtest",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "stocks"
+  ],
+  "title": "AlphaRequest",
+  "type": "object"
+}

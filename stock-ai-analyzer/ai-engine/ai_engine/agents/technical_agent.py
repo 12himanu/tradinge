@@ -183,7 +183,7 @@ def run(context: AnalysisContext) -> TechnicalView:
             text=(
                 None
                 if breakout_rvol is None
-                else f"Latest bar traded at {breakout_rvol:.2f} x its 20-bar average volume"
+                else f"Latest bar traded at {breakout_rvol:.2f}× its 20-bar average volume"
             ),
             weight=0.6,
             unit="ratio",
@@ -330,7 +330,7 @@ def _volume_signals(
         context.evidence.add(
             "volume",
             "up_down_volume_ratio",
-            f"Up-day volume is {ratio:.2f} x down-day volume over the last {window} bars",
+            f"Up-day volume is {ratio:.2f}× down-day volume over the last {window} bars",
             value=round(ratio, 4),
             unit="ratio",
             source="indicators",

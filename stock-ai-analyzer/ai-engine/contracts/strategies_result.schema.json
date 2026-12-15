@@ -1,0 +1,844 @@
+{
+  "$defs": {
+    "Backtest": {
+      "additionalProperties": false,
+      "properties": {
+        "composite_ic": {
+          "title": "Composite Ic",
+          "type": "number"
+        },
+        "composite_ic_t_stat": {
+          "title": "Composite Ic T Stat",
+          "type": "number"
+        },
+        "decile_returns_pct": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Decile Returns Pct",
+          "type": "array"
+        },
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "equity": {
+          "items": {
+            "$ref": "#/$defs/EquityPoint"
+          },
+          "title": "Equity",
+          "type": "array"
+        },
+        "holding_sessions": {
+          "title": "Holding Sessions",
+          "type": "integer"
+        },
+        "periods": {
+          "title": "Periods",
+          "type": "integer"
+        },
+        "robustness": {
+          "items": {
+            "$ref": "#/$defs/GridRow"
+          },
+          "title": "Robustness",
+          "type": "array"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        },
+        "top_minus_bottom_pct": {
+          "title": "Top Minus Bottom Pct",
+          "type": "number"
+        },
+        "top_n": {
+          "title": "Top N",
+          "type": "integer"
+        },
+        "variants": {
+          "items": {
+            "$ref": "#/$defs/VariantStats"
+          },
+          "title": "Variants",
+          "type": "array"
+        },
+        "years": {
+          "items": {
+            "$ref": "#/$defs/YearRow"
+          },
+          "title": "Years",
+          "type": "array"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "periods",
+        "holding_sessions",
+        "top_n",
+        "variants",
+        "equity",
+        "years",
+        "composite_ic",
+        "composite_ic_t_stat",
+        "decile_returns_pct",
+        "top_minus_bottom_pct",
+        "robustness"
+      ],
+      "title": "Backtest",
+      "type": "object"
+    },
+    "EquityPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "benchmark": {
+          "title": "Benchmark",
+          "type": "number"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "filtered": {
+          "title": "Filtered",
+          "type": "number"
+        },
+        "gross": {
+          "title": "Gross",
+          "type": "number"
+        },
+        "strategy": {
+          "title": "Strategy",
+          "type": "number"
+        }
+      },
+      "required": [
+        "date",
+        "strategy",
+        "gross",
+        "filtered",
+        "benchmark"
+      ],
+      "title": "EquityPoint",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "description": "How the style's price side has done on NEPSE, from the quant model's factor record.",
+      "properties": {
+        "factor": {
+          "title": "Factor",
+          "type": "string"
+        },
+        "market_return_pct": {
+          "title": "Market Return Pct",
+          "type": "number"
+        },
+        "side": {
+          "enum": [
+            "high",
+            "low"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "side_return_pct": {
+          "title": "Side Return Pct",
+          "type": "number"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "t_stat": {
+          "title": "T Stat",
+          "type": "number"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "factor",
+        "title",
+        "side",
+        "side_return_pct",
+        "market_return_pct",
+        "t_stat",
+        "summary"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "FactorContribution": {
+      "additionalProperties": false,
+      "properties": {
+        "contribution": {
+          "title": "Contribution",
+          "type": "number"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "contribution"
+      ],
+      "title": "FactorContribution",
+      "type": "object"
+    },
+    "FactorReport": {
+      "additionalProperties": false,
+      "properties": {
+        "decile_returns_pct": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Decile Returns Pct",
+          "type": "array"
+        },
+        "hit_rate_pct": {
+          "title": "Hit Rate Pct",
+          "type": "number"
+        },
+        "ic_t_stat": {
+          "title": "Ic T Stat",
+          "type": "number"
+        },
+        "idea": {
+          "title": "Idea",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "mean_ic": {
+          "title": "Mean Ic",
+          "type": "number"
+        },
+        "spread_pct": {
+          "title": "Spread Pct",
+          "type": "number"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "verdict": {
+          "title": "Verdict",
+          "type": "string"
+        },
+        "weight": {
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "idea",
+        "mean_ic",
+        "ic_t_stat",
+        "hit_rate_pct",
+        "decile_returns_pct",
+        "spread_pct",
+        "weight",
+        "verdict"
+      ],
+      "title": "FactorReport",
+      "type": "object"
+    },
+    "GridRow": {
+      "additionalProperties": false,
+      "properties": {
+        "benchmark_cagr_pct": {
+          "title": "Benchmark Cagr Pct",
+          "type": "number"
+        },
+        "cagr_pct": {
+          "title": "Cagr Pct",
+          "type": "number"
+        },
+        "composite_ic_t_stat": {
+          "title": "Composite Ic T Stat",
+          "type": "number"
+        },
+        "gross_cagr_pct": {
+          "title": "Gross Cagr Pct",
+          "type": "number"
+        },
+        "holding_sessions": {
+          "title": "Holding Sessions",
+          "type": "integer"
+        },
+        "max_drawdown_pct": {
+          "title": "Max Drawdown Pct",
+          "type": "number"
+        },
+        "top_n": {
+          "title": "Top N",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "holding_sessions",
+        "top_n",
+        "cagr_pct",
+        "gross_cagr_pct",
+        "benchmark_cagr_pct",
+        "max_drawdown_pct",
+        "composite_ic_t_stat"
+      ],
+      "title": "GridRow",
+      "type": "object"
+    },
+    "QuantPick": {
+      "additionalProperties": false,
+      "properties": {
+        "close": {
+          "title": "Close",
+          "type": "number"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "percentile": {
+          "title": "Percentile",
+          "type": "number"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        },
+        "reasons": {
+          "items": {
+            "$ref": "#/$defs/FactorContribution"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sector"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rank",
+        "symbol",
+        "name",
+        "sector",
+        "close",
+        "score",
+        "percentile",
+        "reasons"
+      ],
+      "title": "QuantPick",
+      "type": "object"
+    },
+    "QuantResult": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "backtest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Backtest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "caveats": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Caveats",
+          "type": "array"
+        },
+        "factors": {
+          "items": {
+            "$ref": "#/$defs/FactorReport"
+          },
+          "title": "Factors",
+          "type": "array"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "picks": {
+          "items": {
+            "$ref": "#/$defs/QuantPick"
+          },
+          "title": "Picks",
+          "type": "array"
+        },
+        "scores": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Scores",
+          "type": "object"
+        },
+        "stocks": {
+          "title": "Stocks",
+          "type": "integer"
+        },
+        "universe": {
+          "title": "Universe",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "as_of",
+        "universe",
+        "stocks",
+        "factors",
+        "backtest",
+        "picks",
+        "scores",
+        "method",
+        "caveats"
+      ],
+      "title": "QuantResult",
+      "type": "object"
+    },
+    "RuleCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "passed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Passed"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "passed",
+        "value"
+      ],
+      "title": "RuleCheck",
+      "type": "object"
+    },
+    "StyleFit": {
+      "additionalProperties": false,
+      "properties": {
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/RuleCheck"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "close": {
+          "title": "Close",
+          "type": "number"
+        },
+        "level": {
+          "enum": [
+            "strong",
+            "partial",
+            "weak"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "score_pct": {
+          "title": "Score Pct",
+          "type": "number"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sector"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "sector",
+        "close",
+        "level",
+        "score_pct",
+        "checks"
+      ],
+      "title": "StyleFit",
+      "type": "object"
+    },
+    "StyleReport": {
+      "additionalProperties": false,
+      "properties": {
+        "approach": {
+          "title": "Approach",
+          "type": "string"
+        },
+        "cannot_check": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cannot Check",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "fits": {
+          "items": {
+            "$ref": "#/$defs/StyleFit"
+          },
+          "title": "Fits",
+          "type": "array"
+        },
+        "investor": {
+          "title": "Investor",
+          "type": "string"
+        },
+        "key": {
+          "enum": [
+            "buffett",
+            "graham",
+            "templeton",
+            "simons",
+            "momentum"
+          ],
+          "title": "Key",
+          "type": "string"
+        },
+        "nepse_note": {
+          "title": "Nepse Note",
+          "type": "string"
+        },
+        "partial": {
+          "title": "Partial",
+          "type": "integer"
+        },
+        "philosophy": {
+          "title": "Philosophy",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Rules",
+          "type": "array"
+        },
+        "strong": {
+          "title": "Strong",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "investor",
+        "approach",
+        "philosophy",
+        "nepse_note",
+        "rules",
+        "cannot_check",
+        "evidence",
+        "fits",
+        "strong",
+        "partial"
+      ],
+      "title": "StyleReport",
+      "type": "object"
+    },
+    "StyleRow": {
+      "additionalProperties": false,
+      "properties": {
+        "close": {
+          "title": "Close",
+          "type": "number"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "scores": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Scores",
+          "type": "object"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sector"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "tradeable": {
+          "title": "Tradeable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "symbol",
+        "name",
+        "sector",
+        "close",
+        "tradeable",
+        "scores"
+      ],
+      "title": "StyleRow",
+      "type": "object"
+    },
+    "StylesResult": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "coverage": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Coverage",
+          "type": "object"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/StyleRow"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "styles": {
+          "items": {
+            "$ref": "#/$defs/StyleReport"
+          },
+          "title": "Styles",
+          "type": "array"
+        }
+      },
+      "required": [
+        "as_of",
+        "styles",
+        "rows",
+        "notes"
+      ],
+      "title": "StylesResult",
+      "type": "object"
+    },
+    "VariantStats": {
+      "additionalProperties": false,
+      "properties": {
+        "average_holdings": {
+          "title": "Average Holdings",
+          "type": "number"
+        },
+        "beat_benchmark_pct": {
+          "title": "Beat Benchmark Pct",
+          "type": "number"
+        },
+        "cagr_pct": {
+          "title": "Cagr Pct",
+          "type": "number"
+        },
+        "exposure_pct": {
+          "title": "Exposure Pct",
+          "type": "number"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "max_drawdown_pct": {
+          "title": "Max Drawdown Pct",
+          "type": "number"
+        },
+        "sharpe": {
+          "title": "Sharpe",
+          "type": "number"
+        },
+        "total_return_pct": {
+          "title": "Total Return Pct",
+          "type": "number"
+        },
+        "turnover_pct": {
+          "title": "Turnover Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "total_return_pct",
+        "cagr_pct",
+        "sharpe",
+        "max_drawdown_pct",
+        "beat_benchmark_pct",
+        "average_holdings",
+        "turnover_pct",
+        "exposure_pct"
+      ],
+      "title": "VariantStats",
+      "type": "object"
+    },
+    "YearRow": {
+      "additionalProperties": false,
+      "properties": {
+        "benchmark_pct": {
+          "title": "Benchmark Pct",
+          "type": "number"
+        },
+        "filtered_pct": {
+          "title": "Filtered Pct",
+          "type": "number"
+        },
+        "gross_pct": {
+          "title": "Gross Pct",
+          "type": "number"
+        },
+        "strategy_pct": {
+          "title": "Strategy Pct",
+          "type": "number"
+        },
+        "year": {
+          "title": "Year",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "year",
+        "strategy_pct",
+        "gross_pct",
+        "filtered_pct",
+        "benchmark_pct"
+      ],
+      "title": "YearRow",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "`POST /v1/strategies`: the quant model and the investor-style screens, from one request.",
+  "properties": {
+    "quant": {
+      "$ref": "#/$defs/QuantResult"
+    },
+    "styles": {
+      "$ref": "#/$defs/StylesResult"
+    }
+  },
+  "required": [
+    "quant",
+    "styles"
+  ],
+  "title": "StrategiesResult",
+  "type": "object"
+}

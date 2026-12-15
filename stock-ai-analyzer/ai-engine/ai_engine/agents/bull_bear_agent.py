@@ -23,6 +23,7 @@ def run(
     smc_factors: dict[str, FactorInput],
     pattern_factor: FactorInput,
     adx_value: float | None,
+    market_factors: dict[str, FactorInput] | None = None,
 ) -> ScoreView:
     """Combine every agent's factor into one setup score."""
     series, levels = context.series, context.levels
@@ -39,6 +40,7 @@ def run(
         **smc_factors,
         "pattern": pattern_factor,
         "room_to_move": room,
+        **(market_factors or {}),
     }
     breakdown = score(factors, context.config.scoring, adx_value=adx_value, data_quality=context.data_quality)
 
@@ -68,10 +70,11 @@ def run(
         source="scoring",
         weight=1.0,
     )
-    if breakdown.dropped_factors:
-        context.warn(
-            "Factors dropped and their weight redistributed: " + ", ".join(breakdown.dropped_factors)
-        )
+    # A factor carried at zero weight is shown, not scored: dropping it redistributes nothing.
+    weighted = context.config.scoring.factors
+    redistributed = [key for key in breakdown.dropped_factors if weighted[key].weight > 0]
+    if redistributed:
+        context.warn("Factors dropped and their weight redistributed: " + ", ".join(redistributed))
 
     return ScoreView(
         breakdown=breakdown,
