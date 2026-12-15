@@ -29,8 +29,7 @@ export async function getPriceBars(
     if (value !== undefined && value !== "") params.set(key, String(value));
   }
   const suffix = params.toString();
-  return apiFetch<PriceBarsPage>(
-    `/stocks/${stockId}/prices${suffix === "" ? "" : `?${suffix}`}`,
-    { signal },
-  );
+  return apiFetch<PriceBarsPage>(`/stocks/${stockId}/prices${suffix === "" ? "" : `?${suffix}`}`, {
+    signal,
+  });
 }

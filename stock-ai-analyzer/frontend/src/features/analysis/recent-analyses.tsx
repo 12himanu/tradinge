@@ -13,28 +13,40 @@ import { useHistory } from "./queries";
 export function RecentAnalyses({ limit = 5 }: { limit?: number }) {
   const history = useHistory({ per_page: limit });
 
-  if (history.isPending) return <Skeleton className="h-32 w-full" />;
+  if (history.isPending) {
+    return (
+      <div className="grid gap-2 px-4">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <Skeleton key={index} className="h-10 w-full" />
+        ))}
+      </div>
+    );
+  }
   if (history.isError) return null;
 
   const rows = history.data.data;
 
   if (rows.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-        Nothing analysed yet. Upload a chart to get started.
+      <p className="mx-4 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        Nothing analysed yet.{" "}
+        <Link href="/analyze" className="font-medium text-primary hover:underline">
+          Upload a chart
+        </Link>{" "}
+        to get started.
       </p>
     );
   }
 
   return (
-    <ul className="grid gap-2">
+    <ul className="divide-y border-y">
       {rows.map((row) => (
         <li key={row.id}>
           <Link
             href={`/analysis/${row.id}`}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-2 text-sm transition-colors hover:bg-muted"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm transition-colors hover:bg-muted/50"
           >
-            <span className="font-medium">{row.stock?.symbol ?? "Unresolved"}</span>
+            <span className="min-w-16 font-semibold">{row.stock?.symbol ?? "Unresolved"}</span>
             {row.decision ? (
               <span
                 className={cn(
@@ -52,7 +64,7 @@ export function RecentAnalyses({ limit = 5 }: { limit?: number }) {
                 <span aria-hidden>{BIAS_GLYPH[row.bias]}</span> {row.setup_score ?? "—"}
               </span>
             ) : null}
-            <span className="ml-auto text-xs text-muted-foreground">
+            <span className="ml-auto text-xs text-muted-foreground tabular-nums">
               {row.created_at ? formatDateTime(row.created_at) : ""}
             </span>
           </Link>

@@ -21,7 +21,23 @@ import { Textarea } from "@/components/ui/textarea";
 import { SymbolAutocomplete } from "@/features/market/symbol-autocomplete";
 import type { Analysis, Stock, TradePlan } from "@/lib/api/types";
 
+import { HeatAfterTrade } from "./portfolio-heat";
 import { useCreateTrade } from "./queries";
+
+/**
+ * Money lost at the stop, rounded to NPR 100 so typing a price does not refetch the heat on every
+ * keystroke. Zero until entry, stop and quantity are all filled in.
+ */
+function riskOf([side, entry, stop, quantity]: [
+  "long" | "short",
+  number | undefined,
+  number | undefined,
+  number | undefined,
+]): number {
+  if (!entry || !stop || !quantity || Number.isNaN(entry + stop + quantity)) return 0;
+  const perShare = side === "short" ? stop - entry : entry - stop;
+  return perShare > 0 ? Math.round((perShare * quantity) / 100) * 100 : 0;
+}
 
 /**
  * A trade you actually took (P5-17).
@@ -39,13 +55,17 @@ const schema = z
     stop_loss: z.number().positive().optional(),
     target_price: z.number().positive().optional(),
     strategy: z.string().max(100).optional(),
-    reason: z.string().min(3, "Write down why you took this trade — that is the point of a journal."),
+    reason: z
+      .string()
+      .min(3, "Write down why you took this trade — that is the point of a journal."),
     tags: z.string().optional(),
   })
   .superRefine((values, context) => {
     const long = values.side === "long";
     if (values.stop_loss !== undefined) {
-      const wrong = long ? values.stop_loss >= values.entry_price : values.stop_loss <= values.entry_price;
+      const wrong = long
+        ? values.stop_loss >= values.entry_price
+        : values.stop_loss <= values.entry_price;
       if (wrong) {
         context.addIssue({
           code: "custom",
@@ -62,7 +82,9 @@ const schema = z
         context.addIssue({
           code: "custom",
           path: ["target_price"],
-          message: long ? "The target must be above the entry." : "The target must be below the entry.",
+          message: long
+            ? "The target must be above the entry."
+            : "The target must be below the entry.",
         });
       }
     }
@@ -70,7 +92,18 @@ const schema = z
 
 type FormValues = z.input<typeof schema>;
 
+/** Numbers from the stock page calculator, so the journal records the trade as it was sized. */
+export type TradePrefill = {
+  entry_price: number;
+  quantity: number;
+  stop_loss: number;
+  target_price?: number;
+  strategy: string;
+  reason: string;
+};
+
 type Props = {
+  prefill?: TradePrefill;
   /** Prefills from an analysis plan, so the journal starts from what the engine proposed. */
   analysis?: Analysis;
   plan?: TradePlan;
@@ -78,7 +111,7 @@ type Props = {
   onCreated?: (id: string) => void;
 };
 
-export function TradeForm({ analysis, plan, stock, onCreated }: Props) {
+export function TradeForm({ analysis, plan, stock, prefill, onCreated }: Props) {
   const create = useCreateTrade();
   const [symbol, setSymbol] = useState(stock?.symbol ?? analysis?.stock?.symbol ?? "");
 
@@ -88,12 +121,12 @@ export function TradeForm({ analysis, plan, stock, onCreated }: Props) {
       stock_id: stock?.id ?? analysis?.stock?.id,
       side: "long",
       entry_date: new Date().toISOString().slice(0, 10),
-      entry_price: plan?.entry_price,
-      quantity: plan?.quantity,
-      stop_loss: plan?.stop_price,
-      target_price: plan?.targets?.[0],
-      strategy: plan ? `${plan.entry_type} entry` : undefined,
-      reason: analysis?.report?.decision?.rationale ?? "",
+      entry_price: prefill?.entry_price ?? plan?.entry_price,
+      quantity: prefill?.quantity ?? plan?.quantity,
+      stop_loss: prefill?.stop_loss ?? plan?.stop_price,
+      target_price: prefill?.target_price ?? plan?.targets?.[0],
+      strategy: prefill?.strategy ?? (plan ? `${plan.entry_type} entry` : undefined),
+      reason: prefill?.reason ?? analysis?.report?.decision?.rationale ?? "",
       tags: "",
     },
   });
@@ -194,7 +227,10 @@ export function TradeForm({ analysis, plan, stock, onCreated }: Props) {
             id="target_price"
             type="number"
             step="0.01"
-            {...form.register("target_price", { valueAsNumber: true, setValueAs: emptyToUndefined })}
+            {...form.register("target_price", {
+              valueAsNumber: true,
+              setValueAs: emptyToUndefined,
+            })}
           />
         </Field>
       </div>
@@ -210,6 +246,8 @@ export function TradeForm({ analysis, plan, stock, onCreated }: Props) {
       <Field label="Tags" error={errors.tags?.message}>
         <Input id="tags" placeholder="nepse, breakout" {...form.register("tags")} />
       </Field>
+
+      <HeatAfterTrade addRisk={riskOf(form.watch(["side", "entry_price", "stop_loss", "quantity"]))} />
 
       <div>
         <Button type="submit" disabled={create.isPending}>

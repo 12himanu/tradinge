@@ -2,7 +2,7 @@
 
 import { CalendarClock, Database, Search } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BIAS_GLYPH, BIAS_TONE, DECISION_LABEL, DECISION_TONE } from "@/features/analysis/display";
+import { searchStocks } from "@/features/market/api";
 import { SymbolAutocomplete } from "@/features/market/symbol-autocomplete";
 import { price, titleCase } from "@/features/scanner/display";
 import { useStockScan } from "@/features/scanner/queries";
@@ -40,7 +41,36 @@ export function ForecastView() {
   const me = useMe();
   const [symbol, setSymbol] = useState("");
   const [stock, setStock] = useState<Stock | null>(null);
+  const [looking, setLooking] = useState(false);
+  const [notFound, setNotFound] = useState<string | null>(null);
   const scan = useStockScan(stock?.id ?? null);
+  const exchange = me.data?.default_exchange?.code;
+
+  // Typing the whole symbol and pressing Enter (or the button) works too: clicking a suggestion
+  // is not the only way in. An exact symbol match wins; otherwise a search with one hit.
+  async function show(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const typed = symbol.trim().toUpperCase();
+    if (typed === "" || looking) return;
+    setLooking(true);
+    setNotFound(null);
+    try {
+      const found = await searchStocks(typed, exchange);
+      const match =
+        found.find((candidate) => candidate.symbol.toUpperCase() === typed) ??
+        (found.length === 1 ? found[0] : undefined);
+      if (match) {
+        setSymbol(match.symbol);
+        setStock(match);
+      } else {
+        setNotFound(typed);
+      }
+    } catch {
+      setNotFound(typed);
+    } finally {
+      setLooking(false);
+    }
+  }
 
   return (
     <div className="grid gap-6">
@@ -51,24 +81,42 @@ export function ForecastView() {
             Anything with price data and a scan behind it. The scanner runs after the close.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-2 sm:max-w-sm">
-          <Label htmlFor="forecast-symbol">Symbol</Label>
-          <SymbolAutocomplete
-            id="forecast-symbol"
-            value={symbol}
-            onChange={(value) => {
-              setSymbol(value);
-              // A half-typed symbol is not a selection; clearing avoids showing NABIL's forecast
-              // under the letters "NAB".
-              setStock(null);
-            }}
-            onSelect={(selected) => {
-              setSymbol(selected.symbol);
-              setStock(selected);
-            }}
-            exchange={me.data?.default_exchange?.code}
-            placeholder="For example UPPER"
-          />
+        <CardContent>
+          <form onSubmit={show} className="grid gap-2 sm:max-w-md">
+            <Label htmlFor="forecast-symbol">Symbol</Label>
+            <div className="flex gap-2">
+              <div className="flex-1">
+                <SymbolAutocomplete
+                  id="forecast-symbol"
+                  value={symbol}
+                  onChange={(value) => {
+                    setSymbol(value);
+                    setNotFound(null);
+                    // A half-typed symbol is not a selection; clearing avoids showing NABIL’s
+                    // forecast under the letters “NAB”.
+                    setStock(null);
+                  }}
+                  onSelect={(selected) => {
+                    setSymbol(selected.symbol);
+                    setNotFound(null);
+                    setStock(selected);
+                  }}
+                  exchange={exchange}
+                  placeholder="For example UPPER"
+                  invalid={notFound !== null}
+                  describedBy={notFound !== null ? "forecast-symbol-error" : undefined}
+                />
+              </div>
+              <Button type="submit" disabled={symbol.trim() === "" || looking}>
+                {looking ? "Looking…" : "Show forecast"}
+              </Button>
+            </div>
+            {notFound !== null ? (
+              <p id="forecast-symbol-error" role="alert" className="text-sm text-destructive">
+                No NEPSE stock called {notFound}. Pick one from the list as you type.
+              </p>
+            ) : null}
+          </form>
         </CardContent>
       </Card>
 
@@ -277,7 +325,9 @@ function EmptyState() {
     <Card>
       <CardContent className="grid gap-3 py-10 text-center">
         <Search className="mx-auto size-6 text-muted-foreground" aria-hidden />
-        <p className="font-medium">Pick a symbol to see its next day and next week</p>
+        <p className="font-medium">
+          Type a symbol and press Show forecast to see its next day and next week
+        </p>
         <p className="mx-auto max-w-xl text-sm text-muted-foreground">
           You get three things: how often the next day and the next week have closed higher on that
           stock, how big an ordinary move is, and what each kind of analysis — trend, momentum,

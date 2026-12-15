@@ -11,6 +11,8 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { AnalysisProgressView } from "./analysis-progress";
 import { DataLimitNotice } from "./data-limit-notice";
+import { MarketContextCard } from "@/features/market/market-context-card";
+
 import { DecisionPanel } from "./decision-panel";
 import { explainError } from "./display";
 import { analysisKeys, useAnalysis, useAnalysisProgress, useRequestAnalysis } from "./queries";
@@ -113,6 +115,7 @@ export function AnalysisView({ id }: { id: string }) {
       <ReportActions analysis={report} />
       <DataLimitNotice analysis={report} />
       <DecisionPanel analysis={report} />
+      <MarketContextCard context={report.report?.market_context} />
 
       {plans.length > 0 ? (
         <section aria-labelledby="plans" className="grid gap-3">

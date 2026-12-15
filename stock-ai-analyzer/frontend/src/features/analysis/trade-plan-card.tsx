@@ -35,7 +35,8 @@ export function TradePlanCard({ plan, tier, currency = "NPR" }: Props) {
             {formatPrice(plan.entry_price, tier, currency)}
             {plan.trigger_price !== null ? (
               <span className="block text-xs text-muted-foreground">
-                on {titleCase(plan.trigger_type).toLowerCase()} {formatPrice(plan.trigger_price, tier, currency)}
+                on {titleCase(plan.trigger_type).toLowerCase()}{" "}
+                {formatPrice(plan.trigger_price, tier, currency)}
               </span>
             ) : null}
           </Field>
@@ -60,14 +61,20 @@ export function TradePlanCard({ plan, tier, currency = "NPR" }: Props) {
           <Field label="Size">
             {plan.quantity.toLocaleString()} shares
             <span className="block text-xs text-muted-foreground">
-              {formatPrice(plan.position_value, null, currency)} · {formatPercent(plan.position_pct, 1)} of account
+              {formatPrice(plan.position_value, null, currency)} ·{" "}
+              {formatPercent(plan.position_pct, 1)} of account
             </span>
+            {plan.size_note ? (
+              <span className="block text-xs font-medium text-amber-700 dark:text-amber-400">
+                {plan.size_note}
+              </span>
+            ) : null}
           </Field>
         </dl>
 
         {!plan.viable && plan.reasons.length > 0 ? (
           <div className="rounded-md border border-dashed bg-muted/40 p-3 text-sm">
-            <p className="font-medium">Why it isn&apos;t viable</p>
+            <p className="font-medium">Why it isn’t viable</p>
             <ul className="mt-1 grid list-disc gap-1 pl-5 text-muted-foreground">
               {plan.reasons.map((reason) => (
                 <li key={reason}>{reason}</li>

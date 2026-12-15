@@ -1,83 +1,110 @@
-import { Upload } from "lucide-react";
+import { ArrowUpRight, Flame, History, Target } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { PredictionsPanel } from "@/features/analysis/predictions-panel";
 import { RecentAnalyses } from "@/features/analysis/recent-analyses";
+import { DashboardHero } from "@/features/dashboard/hero";
 import { SystemStatus } from "@/features/health/system-status";
 import { SyncPanel } from "@/features/market/sync-panel";
-import { Hotlist } from "@/features/scanner/hotlist";
+import { Hotlist, HotlistSummary } from "@/features/scanner/hotlist";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
+/** A card title with a small tinted icon, the same on every card of the page. */
+function Heading({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <CardTitle className="flex items-center gap-2.5 text-base font-semibold">
+      <span
+        aria-hidden
+        className="flex size-7 items-center justify-center rounded-lg bg-accent text-accent-foreground [&_svg]:size-4"
+      >
+        {icon}
+      </span>
+      {children}
+    </CardTitle>
+  );
+}
+
+function rise(i: number): CSSProperties {
+  return { "--i": i } as CSSProperties;
+}
+
 export default function DashboardPage() {
   return (
-    <div className="grid gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="mt-1 text-muted-foreground">
-          What the engine says to do today, and the predictions still being scored.
-        </p>
-      </div>
+    <div className="dash grid min-w-0 gap-4 sm:gap-6">
+      <DashboardHero />
 
-      <section aria-labelledby="hotlist" className="grid gap-3">
-        <div className="flex items-center justify-between">
-          <h2 id="hotlist" className="text-lg font-semibold tracking-tight">
-            Hotlist
-          </h2>
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/scanner">Open the scanner</Link>
-          </Button>
+      <HotlistSummary />
+
+      <div className="grid min-w-0 items-start gap-4 sm:gap-6 2xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 gap-4 sm:gap-6">
+          <Card className="dash-card dash-rise" style={rise(5)}>
+            <CardHeader>
+              <Heading icon={<Flame />}>Today&apos;s hotlist</Heading>
+              <CardDescription>The strongest shares in each decision, best first.</CardDescription>
+              <CardAction>
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/hotlist">
+                    Full hotlist
+                    <ArrowUpRight aria-hidden />
+                  </Link>
+                </Button>
+              </CardAction>
+            </CardHeader>
+            <CardContent className="px-0">
+              <Hotlist perGroup={5} />
+            </CardContent>
+          </Card>
+
+          <Card className="dash-card dash-rise" style={rise(6)}>
+            <CardHeader>
+              <Heading icon={<Target />}>Open predictions</Heading>
+              <CardDescription>
+                Each one is scored against real bars after its as-of date, win or lose.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <PredictionsPanel limit={5} />
+            </CardContent>
+          </Card>
         </div>
-        <Hotlist perGroup={5} />
-      </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <SyncPanel />
+        <aside className="grid min-w-0 gap-4 sm:gap-6 md:grid-cols-2 2xl:grid-cols-1">
+          <div className="dash-rise grid" style={rise(6)}>
+            <SyncPanel />
+          </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Analyse a chart</CardTitle>
-            <CardDescription>
-              Paste a screenshot, drop it, or pick a file, and add the symbol and timeframe.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild>
-              <Link href="/analyze">
-                <Upload aria-hidden />
-                Go to Analyze
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
+          <Card className="dash-card dash-rise" style={rise(7)}>
+            <CardHeader>
+              <Heading icon={<History />}>Recent analyses</Heading>
+              <CardDescription>Your last five chart reads.</CardDescription>
+              <CardAction>
+                <Button asChild variant="ghost" size="sm">
+                  <Link href="/history">See all</Link>
+                </Button>
+              </CardAction>
+            </CardHeader>
+            <CardContent className="px-0">
+              <RecentAnalyses />
+            </CardContent>
+          </Card>
+
+          <div className="dash-rise grid md:col-span-2 2xl:col-span-1" style={rise(8)}>
+            <SystemStatus />
+          </div>
+        </aside>
       </div>
-
-      <section aria-labelledby="recent" className="grid gap-3">
-        <div className="flex items-center justify-between">
-          <h2 id="recent" className="text-lg font-semibold tracking-tight">
-            Recent analyses
-          </h2>
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/history">See all</Link>
-          </Button>
-        </div>
-        <RecentAnalyses />
-      </section>
-
-      <section aria-labelledby="predictions" className="grid gap-3">
-        <h2 id="predictions" className="text-lg font-semibold tracking-tight">
-          Open predictions
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Each one is scored against real bars after its as-of date, win or lose.
-        </p>
-        <PredictionsPanel limit={5} />
-      </section>
-
-      <SystemStatus />
     </div>
   );
 }

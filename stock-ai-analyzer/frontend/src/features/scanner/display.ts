@@ -6,7 +6,22 @@
  * score is called a rank, a base rate is called what happened before.
  */
 
-import type { BaseRate, RangeZone, SignalKind } from "@/lib/api/types";
+import type { BaseRate, HorizonOutlook, RangeZone, SignalKind } from "@/lib/api/types";
+
+type DirectionalRates = Pick<HorizonOutlook, "up_rate" | "down_rate" | "flat_rate">;
+
+export function hasDirectionalRates(
+  rates: DirectionalRates | null | undefined,
+): rates is DirectionalRates & { up_rate: number; down_rate: number; flat_rate: number } {
+  return (
+    rates?.up_rate !== null &&
+    rates?.up_rate !== undefined &&
+    rates.down_rate !== null &&
+    rates.down_rate !== undefined &&
+    rates.flat_rate !== null &&
+    rates.flat_rate !== undefined
+  );
+}
 
 export const SIGNAL_LABEL: Record<SignalKind, string> = {
   trap: "Trap",

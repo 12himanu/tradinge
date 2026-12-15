@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -25,25 +26,62 @@ import {
 } from "@/components/ui/table";
 import { BIAS_GLYPH, BIAS_TONE, DECISION_LABEL, DECISION_TONE } from "@/features/analysis/display";
 import { cn } from "@/lib/utils";
-import type { MarketScanSummary } from "@/lib/api/types";
+import type { MarketScan, MarketScanSummary } from "@/lib/api/types";
 
 import type { ScannerFilters } from "./api";
-import { price, titleCase, ZONE_LABEL, ZONE_TONE } from "./display";
+import { hasDirectionalRates, percent, price, titleCase, ZONE_LABEL, ZONE_TONE } from "./display";
 import { useMarketScan } from "./queries";
-import { ScanDetail } from "./scan-detail";
 
 const ANY = "any";
 
+const DEFAULT_FILTERS: ScannerFilters = { per_page: 50, sort: "score" };
+
+/** Filters survive a visit to a stock page and back, for the rest of the browser session. */
+const FILTERS_KEY = "scanner-filters";
+
+function savedFilters(): ScannerFilters | null {
+  try {
+    const raw = window.sessionStorage.getItem(FILTERS_KEY);
+    return raw ? (JSON.parse(raw) as ScannerFilters) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Every stock the engine read last night, ranked, with the detail one click away.
+ * Every stock the engine read last night, ranked, with the full stock page one click away.
  *
- * The table answers "where is something worth looking at"; the drawer answers "why". Scores rank
- * and never forecast — the note under the summary says so once so the columns do not have to.
+ * The table answers "where is something worth looking at"; the stock page answers "what would I
+ * do, at what price". Scores rank and never forecast — the note under the summary says so once so
+ * the columns do not have to.
  */
 export function ScannerTable() {
-  const [filters, setFilters] = useState<ScannerFilters>({ per_page: 50, sort: "score" });
-  const [selected, setSelected] = useState<{ id: number; symbol: string | null } | null>(null);
+  const router = useRouter();
+  const [filters, setFilters] = useState<ScannerFilters>(DEFAULT_FILTERS);
+  const [restored, setRestored] = useState(false);
   const scan = useMarketScan(filters);
+
+  // Restored after mount, not in the initial state: the server render has no session storage,
+  // and a different first render on the client would be a hydration mismatch.
+  useEffect(() => {
+    const saved = savedFilters();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from storage
+    if (saved) setFilters(saved);
+    setRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      window.sessionStorage.setItem(FILTERS_KEY, JSON.stringify(filters));
+    } catch {
+      // Private mode or blocked storage: the filters simply reset on the next visit.
+    }
+  }, [filters, restored]);
+
+  function open(symbol: string | null) {
+    if (symbol) router.push(`/stocks/${encodeURIComponent(symbol)}`);
+  }
 
   function setFilter(key: keyof ScannerFilters, value: string | boolean | number | undefined) {
     setFilters((current) => {
@@ -65,9 +103,11 @@ export function ScannerTable() {
     <div className="grid gap-4">
       {summary ? <SummaryBar summary={summary} scannedOn={meta?.scanned_on ?? null} /> : null}
 
-      {meta?.score_note ? (
-        <p className="text-xs text-muted-foreground">{meta.score_note}</p>
-      ) : null}
+      {meta?.score_note ? <p className="text-xs text-muted-foreground">{meta.score_note}</p> : null}
+      <p className="text-xs text-muted-foreground">
+        Next-day rates are based on past price moves, not a promise of profit; fees and trade timing
+        are not included.
+      </p>
 
       <div className="flex flex-wrap items-center gap-2">
         <Input
@@ -171,6 +211,7 @@ export function ScannerTable() {
                 <TableHead>Bias</TableHead>
                 <TableHead className="text-right">Score</TableHead>
                 <TableHead>Range</TableHead>
+                <TableHead>Next day, historically</TableHead>
                 <TableHead className="text-right">Traps</TableHead>
                 <TableHead className="text-right">Opps</TableHead>
                 <TableHead>Decision</TableHead>
@@ -182,16 +223,13 @@ export function ScannerTable() {
                   key={row.id}
                   tabIndex={0}
                   role="button"
-                  aria-label={`Open ${row.stock.symbol ?? "stock"} detail`}
+                  aria-label={`Open the ${row.stock.symbol ?? "stock"} page`}
                   className="cursor-pointer"
-                  onClick={() =>
-                    row.stock.id !== null &&
-                    setSelected({ id: row.stock.id, symbol: row.stock.symbol })
-                  }
+                  onClick={() => open(row.stock.symbol)}
                   onKeyDown={(event) => {
-                    if ((event.key === "Enter" || event.key === " ") && row.stock.id !== null) {
+                    if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
-                      setSelected({ id: row.stock.id, symbol: row.stock.symbol });
+                      open(row.stock.symbol);
                     }
                   }}
                 >
@@ -199,7 +237,7 @@ export function ScannerTable() {
                     <Link
                       href={`/stocks/${row.stock.symbol}`}
                       className="font-medium underline-offset-4 hover:underline"
-                      // The row opens the drawer; the symbol is the way to the full page.
+                      // A real link too, so the page can be opened in a new tab.
                       onClick={(event) => event.stopPropagation()}
                     >
                       {row.stock.symbol}
@@ -231,8 +269,15 @@ export function ScannerTable() {
                       "—"
                     )}
                   </TableCell>
+                  <TableCell>
+                    <NextDayHistory scan={row} />
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {row.trap_count > 0 ? row.trap_count : <span className="text-muted-foreground">—</span>}
+                    {row.trap_count > 0 ? (
+                      row.trap_count
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {row.opportunity_count > 0 ? (
@@ -282,12 +327,31 @@ export function ScannerTable() {
           </div>
         </div>
       ) : null}
+    </div>
+  );
+}
 
-      <ScanDetail
-        stockId={selected?.id ?? null}
-        symbol={selected?.symbol ?? null}
-        onClose={() => setSelected(null)}
-      />
+function NextDayHistory({ scan }: { scan: MarketScan }) {
+  const history = scan.next_day_history;
+
+  if (!hasDirectionalRates(history)) {
+    return (
+      <span className="text-xs text-muted-foreground">
+        {history ? "Rescan for rates" : "Not measured"}
+      </span>
+    );
+  }
+
+  return (
+    <div
+      className="grid gap-0.5 text-xs tabular-nums"
+      aria-label={`Historical next-day close rates: higher ${percent(history.up_rate)}, lower ${percent(history.down_rate)}, unchanged ${percent(history.flat_rate)}; sample ${history.sample}`}
+    >
+      <span>Higher {percent(history.up_rate)}</span>
+      <span>Lower {percent(history.down_rate)}</span>
+      <span className="text-muted-foreground">
+        Flat {percent(history.flat_rate)} · n={history.sample.toLocaleString()}
+      </span>
     </div>
   );
 }

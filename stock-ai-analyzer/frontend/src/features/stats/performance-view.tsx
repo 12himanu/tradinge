@@ -25,17 +25,30 @@ import { titleCase } from "@/features/analysis/display";
 import type { ApiError } from "@/lib/api/client";
 import type { PerformanceStats } from "@/lib/api/types";
 
-import { getPerformance, type Grouping, type StatsFilters } from "./api";
+import { getPerformance, type Grouping, type PredictionSource, type StatsFilters } from "./api";
 import { RateWithInterval, RHistogram, RValue, SampleWarning, formatRate } from "./stat-primitives";
 
 const GROUP_LABELS: Record<Grouping, string> = {
   overall: "No breakdown",
+  source: "By source",
   pattern: "By pattern",
   style: "By trading style",
   decision: "By decision",
   score_bucket: "By score band",
   data_tier: "By data tier",
 };
+
+const SOURCE_LABELS: Record<PredictionSource, string> = {
+  scan: "Scanner BUYs",
+  analysis: "Analyze runs",
+};
+
+function groupLabel(grouping: Grouping | undefined, group: string): string {
+  if (grouping === "source" && group in SOURCE_LABELS) {
+    return SOURCE_LABELS[group as PredictionSource];
+  }
+  return titleCase(group);
+}
 
 /**
  * How the app's own calls have turned out (P6-08).
@@ -44,7 +57,8 @@ const GROUP_LABELS: Record<Grouping, string> = {
  * exist, every figure here is an anecdote, and it says so rather than looking authoritative.
  */
 export function PerformanceView() {
-  const [filters, setFilters] = useState<StatsFilters>({ group_by: "style" });
+  // Split by source first: the scanner's daily BUYs and the charts you analysed are two records.
+  const [filters, setFilters] = useState<StatsFilters>({ group_by: "source" });
   const stats = useQuery<PerformanceStats, ApiError>({
     queryKey: ["stats", "performance", filters],
     queryFn: ({ signal }) => getPerformance(filters, signal),
@@ -69,7 +83,7 @@ export function PerformanceView() {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center gap-2">
         <Select
-          value={filters.group_by ?? "style"}
+          value={filters.group_by ?? "source"}
           onValueChange={(value) => setFilters((f) => ({ ...f, group_by: value as Grouping }))}
         >
           <SelectTrigger className="w-48" aria-label="Break results down by">
@@ -81,6 +95,25 @@ export function PerformanceView() {
                 {label}
               </SelectItem>
             ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={filters.source ?? "all"}
+          onValueChange={(value) =>
+            setFilters((f) => ({
+              ...f,
+              source: value === "all" ? undefined : (value as PredictionSource),
+            }))
+          }
+        >
+          <SelectTrigger className="w-48" aria-label="Which predictions">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All predictions</SelectItem>
+            <SelectItem value="scan">{SOURCE_LABELS.scan}</SelectItem>
+            <SelectItem value="analysis">{SOURCE_LABELS.analysis}</SelectItem>
           </SelectContent>
         </Select>
 
@@ -112,9 +145,9 @@ export function PerformanceView() {
         <div className="rounded-lg border border-dashed p-10 text-center">
           <p className="font-medium">No predictions to score yet</p>
           <p className="mx-auto mt-1 max-w-prose text-sm text-muted-foreground">
-            Every Tier A analysis records a directional call and a trade setup. After the NEPSE
-            close they are checked against real bars, and the results appear here — wins and losses
-            alike.
+            Every scanner BUY is recorded as a trade setup, and so is every Tier A analysis you run.
+            After the NEPSE close they are checked against real bars, and the results appear here —
+            wins and losses alike.
           </p>
         </div>
       ) : (
@@ -202,7 +235,7 @@ export function PerformanceView() {
                     {groups.map((group) => (
                       <TableRow key={group.group}>
                         <TableCell className="font-medium">
-                          {titleCase(group.group ?? "")}
+                          {groupLabel(filters.group_by, group.group ?? "")}
                         </TableCell>
                         <TableCell>
                           <RateWithInterval

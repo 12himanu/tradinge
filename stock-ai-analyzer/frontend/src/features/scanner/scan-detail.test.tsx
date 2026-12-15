@@ -1,10 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { MarketScan, ScanPlan } from "@/lib/api/types";
 
-import { ScanDetail } from "./scan-detail";
+import { ScanReading } from "./scan-detail";
 
 /**
  * A trade plan copied verbatim from `market_scans.plans` in a real scan.
@@ -40,7 +39,12 @@ const REAL_PLAN: ScanPlan = {
 function scan(overrides: Partial<MarketScan> = {}): MarketScan {
   return {
     id: 1,
-    stock: { id: 2, symbol: "PCBL", name: "Prime Commercial Bank Ltd.", sector: "Commercial Banks" },
+    stock: {
+      id: 2,
+      symbol: "PCBL",
+      name: "Prime Commercial Bank Ltd.",
+      sector: "Commercial Banks",
+    },
     scanned_on: "2026-09-18",
     as_of: "2026-09-18T00:00:00Z",
     timeframe: "1D",
@@ -63,6 +67,7 @@ function scan(overrides: Partial<MarketScan> = {}): MarketScan {
     error_code: null,
     error_message: null,
     calibrated_probability: null,
+    next_day_history: null,
     signals: [],
     base_rates: [],
     levels: [],
@@ -74,23 +79,11 @@ function scan(overrides: Partial<MarketScan> = {}): MarketScan {
   };
 }
 
-vi.mock("./queries", () => ({
-  useStockScan: () => ({ data: mocked, isPending: false, isError: false, error: null }),
-}));
-
-let mocked: MarketScan | undefined;
-
 function renderDetail(data: MarketScan) {
-  mocked = data;
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={client}>
-      <ScanDetail stockId={2} symbol="PCBL" onClose={() => {}} />
-    </QueryClientProvider>,
-  );
+  return render(<ScanReading scan={data} />);
 }
 
-describe("ScanDetail trade plans", () => {
+describe("ScanReading trade plans", () => {
   it("renders a real engine plan without throwing", () => {
     renderDetail(scan());
 
@@ -123,5 +116,41 @@ describe("ScanDetail trade plans", () => {
     renderDetail(scan({ plans: [] }));
 
     expect(screen.queryByText("Trade plans")).not.toBeInTheDocument();
+  });
+
+  it("explains the scan and historical next-day outcomes in plain English", () => {
+    renderDetail(
+      scan({
+        outlook: [
+          {
+            bars: 1,
+            label: "next trading day",
+            sample: 100,
+            up_rate: 0.52,
+            down_rate: 0.43,
+            flat_rate: 0.05,
+            median_move_pct: 0.2,
+            typical_move_pct: 1.1,
+            low_move_pct: -2,
+            high_move_pct: 2,
+            band_low: 250,
+            band_high: 265,
+            reference_price: 259,
+            base_rates: [],
+          },
+        ],
+      }),
+    );
+
+    expect(screen.getByRole("heading", { name: "In plain English" })).toBeInTheDocument();
+    expect(screen.getByText("Recent price action leans upward.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Across 100 completed historical days, the price closed higher 52%, lower 43%, and unchanged 5% of the time.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/not a forecast of this setup or guaranteed profit odds/),
+    ).toBeInTheDocument();
   });
 });

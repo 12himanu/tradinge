@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { CalibrationView } from "@/features/stats/calibration-view";
 import { JournalAnalyticsPanel } from "@/features/stats/journal-analytics";
+import { OddsDriftView } from "@/features/stats/odds-drift";
 import { PerformanceView } from "@/features/stats/performance-view";
 
 export const metadata: Metadata = { title: "Performance" };
@@ -18,6 +19,13 @@ export default function PerformancePage() {
       </div>
 
       <PerformanceView />
+
+      <section aria-labelledby="odds-drift" className="grid gap-3">
+        <h2 id="odds-drift" className="text-lg font-semibold tracking-tight">
+          Live picks vs the backtest
+        </h2>
+        <OddsDriftView />
+      </section>
 
       <section aria-labelledby="calibration" className="grid gap-3">
         <h2 id="calibration" className="text-lg font-semibold tracking-tight">

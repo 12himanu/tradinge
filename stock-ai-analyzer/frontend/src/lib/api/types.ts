@@ -168,6 +168,11 @@ export type TradePlan = {
   quantity: number;
   position_value: number;
   position_pct: number;
+  /** Share of the normal risk budget (P7-13b): 0.5 when the setup score is under 80. Absent on
+   * readings made before the engine sized by score, which were all full size. */
+  size_factor?: number;
+  /** Why the size is reduced, in plain words; empty at full size. */
+  size_note?: string;
   viable: boolean;
   trigger_met: boolean;
   reasons: string[];
@@ -319,6 +324,7 @@ export type Analysis = AnalysisSummary & {
     bias?: { direction: Bias | null; setup_score: number | null; note: string };
     factors?: FactorScore[];
     outlook?: HorizonOutlook[];
+    market_context?: MarketContextView | null;
     scenarios?: Scenario[];
     trade_plans?: TradePlan[];
     smc?: SmcResult | null;
@@ -500,6 +506,76 @@ export type JournalAnalytics = {
   flags: BehaviourFlag[];
 };
 
+/** Liquidity, strength against NEPSE and the sector's rank, from the engine (P7-09..P7-11). */
+export type MarketContextView = {
+  turnover_median: number | null;
+  turnover_sessions: number;
+  max_participation_pct: number;
+  /** The largest order within `max_participation_pct` of a typical day's turnover. */
+  max_position_value: number | null;
+  /** False = even one board lot is too big for a typical day (rule 12); null = no volume. */
+  liquid: boolean | null;
+  stock_return_20_pct: number | null;
+  stock_return_60_pct: number | null;
+  index_return_20_pct: number | null;
+  index_return_60_pct: number | null;
+  rs_20_pct: number | null;
+  rs_60_pct: number | null;
+  index_as_of: string | null;
+  sector: {
+    name: string;
+    return_20d_pct: number;
+    rank: number;
+    count: number;
+    as_of: string | null;
+  } | null;
+  sector_band: "leading" | "middle" | "lagging" | null;
+  notes: string[];
+};
+
+/** One open position's risk to its stop (P7-15). */
+export type HeatPosition = {
+  trade_id: string;
+  symbol: string | null;
+  side: "long" | "short";
+  quantity: number;
+  entry_price: number;
+  stop_loss: number;
+  position_value: number;
+  risk: number;
+  risk_pct: number | null;
+};
+
+export type HeatStatus = "ok" | "over" | "unknown";
+
+/** Portfolio heat: what every open position loses together if each stop is hit (P7-15). */
+export type PortfolioHeat = {
+  account_size: number | null;
+  limit_pct: number;
+  open_positions: number;
+  total_risk: number;
+  heat_pct: number | null;
+  status: HeatStatus;
+  /** True when some open position has no stop, so its risk is not in the total. */
+  incomplete: boolean;
+  positions: HeatPosition[];
+  no_stop: {
+    trade_id: string;
+    symbol: string | null;
+    side: "long" | "short";
+    quantity: number;
+    entry_price: number;
+    position_value: number;
+  }[];
+  projected: {
+    add_risk: number;
+    total_risk: number;
+    heat_pct: number | null;
+    status: HeatStatus;
+  } | null;
+  note: string;
+};
+
 export type PredictionOutcome = {
   result: string;
   evaluation_method: string;
@@ -546,7 +622,7 @@ export type ScanSignal = {
 /**
  * How a signal resolved the previous times it fired on this symbol.
  *
- * This is the only probability on the page, and it is a measurement of the past, not a forecast.
+ * This is a measurement of the past, not a forecast.
  * `sample_size` is part of the reading: a 70% rate on six occurrences is noise.
  */
 export type BaseRate = {
@@ -569,15 +645,19 @@ export type BaseRate = {
 /**
  * What one horizon has been worth on this stock, measured over its own history.
  *
- * Not a forecast: `up_rate` is the share of N-bar moves that closed higher, and the band is the
- * 10th-90th percentile of them, so one move in five finished outside it. Everything but `sample`
- * is null when there was too little history to say anything.
+ * Not a forecast: the rates split completed N-bar moves into higher, lower, and unchanged closes.
+ * The band is the 10th-90th percentile of them, so one move in five finished outside it.
+ * Everything but `sample` is null when there was too little history to say anything.
  */
 export type HorizonOutlook = {
   bars: number;
   label: string;
   sample: number;
   up_rate: number | null;
+  /** Optional for scans saved by an earlier engine version. */
+  down_rate?: number | null;
+  /** Optional for scans saved by an earlier engine version. */
+  flat_rate?: number | null;
   median_move_pct: number | null;
   typical_move_pct: number | null;
   low_move_pct: number | null;
@@ -622,6 +702,11 @@ export type ScanPlan = {
   quantity: number;
   position_value: number;
   position_pct: number;
+  /** Share of the normal risk budget (P7-13b): 0.5 when the setup score is under 80. Absent on
+   * readings made before the engine sized by score, which were all full size. */
+  size_factor?: number;
+  /** Why the size is reduced, in plain words; empty at full size. */
+  size_note?: string;
   viable: boolean;
   trigger_met: boolean;
   /** Why an unviable plan is unviable — the reader's actual question. */
@@ -629,6 +714,22 @@ export type ScanPlan = {
   viable_at_price: number | null;
   stop_basis: string;
   evidence_id: string | null;
+  /** How setups like this one did in the policy backtest; absent on older readings. */
+  measured_odds?: MeasuredOdds | null;
+};
+
+/** The backtest record of setups in this plan's bucket (score band, turnover band, entry type). */
+export type MeasuredOdds = {
+  key: string;
+  label: string;
+  trades: number;
+  win_rate: number;
+  win_low: number;
+  win_high: number;
+  avg_r: number;
+  period: string;
+  /** Your own live record for this score band, once 30 or more of your trades have resolved. */
+  live: { text: string; win_rate: number; trades: number } | null;
 };
 
 export type ScanLevel = {
@@ -669,10 +770,18 @@ export type MarketScan = {
   error_message: string | null;
   /** Always null here: a scan files no prediction, so nothing calibrates it. */
   calibrated_probability: null;
+  /** One-day historical close direction, not a probability that a trade will be profitable. */
+  next_day_history: {
+    sample: number;
+    up_rate: number | null;
+    down_rate: number | null;
+    flat_rate: number | null;
+  } | null;
   top_signals?: ScanSignal[];
   signals?: ScanSignal[];
   base_rates?: BaseRate[];
   outlook?: HorizonOutlook[];
+  market_context?: MarketContextView | null;
   levels?: ScanLevel[];
   plans?: ScanPlan[];
   factors?: ScanFactor[];
@@ -694,6 +803,7 @@ export type MarketScanSummary = {
 export type MarketScanPage = Paginated<MarketScan> & {
   meta?: Paginated<MarketScan>["meta"] & {
     scanned_on: string | null;
+    last_scanned_at: string | null;
     summary: MarketScanSummary;
     score_note: string;
   };
@@ -734,8 +844,39 @@ export type Hotlist = {
   data: Record<DecisionAction, MarketScan[]>;
   meta?: {
     scanned_on: string | null;
+    last_scanned_at: string | null;
     summary: MarketScanSummary;
     per_group: number;
+    /** How many shares sit in each group in total; `data` holds only the top `per_group`. */
+    counts?: Record<DecisionAction, number>;
     score_note: string;
   };
+};
+
+/** A win rate with its 80% range; nulls when nothing has resolved. */
+export type OddsRecord = {
+  trades: number;
+  win_rate: number | null;
+  win_low: number | null;
+  win_high: number | null;
+  avg_r: number | null;
+};
+
+/** `worse` / `better`: the live and backtest 80% ranges do not overlap. */
+export type DriftStatus = "too_few" | "in_line" | "worse" | "better";
+
+/** The scanner's resolved BUYs against the backtest odds their plans were shown. */
+export type OddsDrift = {
+  resolved: number;
+  open: number;
+  expected_win_rate: number | null;
+  live: OddsRecord;
+  status: DriftStatus;
+  buckets: {
+    key: string;
+    label: string;
+    backtest: OddsRecord;
+    live: OddsRecord;
+    status: DriftStatus;
+  }[];
 };

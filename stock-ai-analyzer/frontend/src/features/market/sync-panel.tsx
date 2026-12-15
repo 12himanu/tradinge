@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, Radar } from "lucide-react";
+import { Database, RefreshCw, Radar } from "lucide-react";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -71,12 +71,19 @@ export function SyncPanel() {
   const scanning = status.data?.scan.running === true;
 
   return (
-    <Card>
+    <Card className="dash-card">
       <CardHeader>
-        <CardTitle>Market data</CardTitle>
+        <CardTitle className="flex items-center gap-2.5 text-base font-semibold">
+          <span
+            aria-hidden
+            className="flex size-7 items-center justify-center rounded-lg bg-accent text-accent-foreground"
+          >
+            <Database className="size-4" />
+          </span>
+          Market data
+        </CardTitle>
         <CardDescription>
-          Prices arrive on their own at 17:00 Kathmandu. Run it now to catch up, or after the
-          machine has been off.
+          Prices arrive on their own at 17:00 Kathmandu. Sync now to catch up.
         </CardDescription>
       </CardHeader>
 
@@ -95,7 +102,7 @@ export function SyncPanel() {
         {busy ? <Running label="Fetching bars" batch={status.data!.sync} /> : null}
         {scanning ? <Running label="Reading the market" batch={status.data!.scan} /> : null}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Button onClick={() => sync.mutate()} disabled={busy || sync.isPending}>
             <RefreshCw aria-hidden className={busy ? "animate-spin" : undefined} />
             {busy ? "Syncing…" : "Sync prices now"}
@@ -112,8 +119,7 @@ export function SyncPanel() {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          The work runs on the queue. You can leave this page — it keeps going, and the progress is
-          still here when you come back.
+          It runs in the background: you can leave this page.
         </p>
       </CardContent>
     </Card>
@@ -130,11 +136,11 @@ function Coverage({ status }: { status: MarketDataStatus }) {
   ];
 
   return (
-    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-2">
       {tiles.map((tile) => (
-        <div key={tile.label} className="rounded-md border px-3 py-2">
+        <div key={tile.label} className="min-w-0 rounded-lg bg-muted/50 px-3 py-2">
           <dt className="text-xs text-muted-foreground">{tile.label}</dt>
-          <dd className="text-sm font-semibold tabular-nums">{tile.value}</dd>
+          <dd className="truncate text-sm font-semibold tabular-nums">{tile.value}</dd>
         </div>
       ))}
     </dl>

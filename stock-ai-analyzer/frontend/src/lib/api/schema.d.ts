@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/v1/alpha-portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `?as_of=YYYY-MM-DD` opens an earlier week's review exactly as it stood then: the record,
+         *     the NAV chain and the log stop at that review
+         */
+        get: operations["alpha-portfolio.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/charts/{chartUpload}/analyze": {
         parameters: {
             query?: never;
@@ -232,6 +252,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/market-data/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current state of the scraper, the scan, and how much data exists */
+        get: operations["market-data.status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/market-data/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue a full price sync. The market scan chains itself on when the batch finishes
+         * @description Refused while one is already running: two concurrent runs would double the load on somebody
+         *     else's server to produce exactly the same rows.
+         */
+        post: operations["market-data.sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/market-data/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Re-read every stock with the engine, without fetching bars first
+         * @description Useful after changing scoring weights, when the bars are already current.
+         */
+        post: operations["market-data.scan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/market-pulse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["market-pulse.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/market-scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One row per stock, newest scan first. Filters narrow the market down to what is worth reading */
+        get: operations["market-scan.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/market-scan/hotlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The few stocks worth looking at, grouped by what the decision policy said
+         * @description The scanner answers "show me everything, ranked"; this answers the question a person
+         *     actually opens the app with — is there anything to do today. Each group is capped, because a
+         *     list of forty "buy" rows is the same as no list at all.
+         */
+        get: operations["market-scan.hotlist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/market-scan/{stock}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One stock's latest scan with the full detail the drawer renders */
+        get: operations["market-scan.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -266,6 +416,54 @@ export interface paths {
          *     silently reset the risk settings the engine sizes positions with
          */
         patch: operations["me.settings"];
+        trace?: never;
+    };
+    "/v1/paper/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["paper.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/paper/stocks/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["paper.stock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/paper/accounts/{account}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["paper.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/predictions": {
@@ -357,6 +555,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/hotlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
+         *       [NodeRulesEvaluator] Cannot access private constant App\Presentation\Http\Controllers\Api\V1\ReportController::MAX_PER_GROUP (at /var/www/backend/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
+         */
+        get: operations["reports.hotlist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/alpha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports.alpha"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/alpha/positions/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports.alpha.position"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/pulse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The alpha portfolio as an NPR paper account. Capital defaults to the account size in the
+         *     user's settings, so the numbers read like their own account
+         */
+        get: operations["reports.pulse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/stats/performance": {
         parameters: {
             query?: never;
@@ -381,6 +651,43 @@ export interface paths {
             cookie?: never;
         };
         get: operations["stats.journal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stats/heat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portfolio heat (P7-15): open risk across journal positions. `add_risk` (in the account's
+         *     currency) previews the heat after a trade being considered
+         */
+        get: operations["stats.heat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stats/odds-drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The scanner's resolved BUYs against the backtest odds their plans were shown */
+        get: operations["stats.odds-drift"];
         put?: never;
         post?: never;
         delete?: never;
@@ -430,6 +737,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/stocks/symbol/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One stock by its ticker, so a page can live at /stocks/PCBL rather than /stocks/14 */
+        get: operations["stocks.by-symbol"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/stocks/{stock}": {
         parameters: {
             query?: never;
@@ -442,6 +766,333 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stocks/{stock}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stocks.profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/strategies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["strategies.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/stocks/{stock}/description": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `DES`: the company, its fundamentals and its last stored bar */
+        get: operations["terminal.description"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/monitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `MOST`, `IMAP`, `BRDTH` and `SECT`: one end-of-day reading of the whole market */
+        get: operations["terminal.monitor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `COMP`, `CORR`, `HRA` and `BETA`: statistics for a few shares, always with NEPSE beside them.
+         *     Takes `symbols` (comma separated) or `sector` (its largest shares by market cap)
+         */
+        get: operations["terminal.stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/screen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `EQS` and `RV`: every current share with the fields a screen can test */
+        get: operations["terminal.screen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/screens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in user's saved screens, by name */
+        get: operations["terminal.screens"];
+        put?: never;
+        /** Save a screen; saving under an existing name (in any case) replaces it */
+        post: operations["terminal.screens.save"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/screens/{screen}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["terminal.screens.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/brokers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `BRKR`: broker flows from the floorsheet, for one share (`symbol`) or the whole market, over
+         *     the last 1, 5 or 20 imported sessions. Context only until P8-22 says otherwise
+         */
+        get: operations["terminal.brokers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `N` and `<SYMBOL> CN`: headlines, newest first. A company's own feed is refreshed from
+         *     merolagani at most every NEWS_REFRESH_HOURS when asked for; if that fails the stored
+         *     headlines are still shown, flagged `stale`
+         */
+        get: operations["terminal.news"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/news/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fetch the newest headlines now (the panel's refresh button) */
+        post: operations["terminal.news.refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/watchlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["terminal.watchlists"];
+        put?: never;
+        /**
+         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
+         *       [NodeRulesEvaluator] Cannot access private constant App\Presentation\Http\Controllers\Api\V1\TerminalBookController::NAME_RULE (at /var/www/backend/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
+         */
+        post: operations["terminal.watchlists.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/watchlists/{watchlist}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["terminal.watchlists.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/watchlists/{watchlist}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["terminal.watchlists.items.add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/watchlists/{watchlist}/items/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["terminal.watchlists.items.remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["terminal.portfolio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["terminal.alerts"];
+        put?: never;
+        post: operations["terminal.alerts.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/alerts/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["terminal.alerts.read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/terminal/alerts/{alert}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["terminal.alerts.delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -500,6 +1151,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AlertKind
+         * @description What an `ALRT` alert watches for (P8-18). Each is checked once per complete session, after the evening's sync and scan. Mirrored in frontend features/terminal/alerts.ts.
+         *     | |
+         *     |---|
+         *     | `price_above` <br/> The close crosses up through the threshold price (yesterday below, today at or above). |
+         *     | `price_below` <br/> The close crosses down through the threshold price. |
+         *     | `move_pct` <br/> The session's move is at least the threshold, in percent, either way. |
+         *     | `volume_surge` <br/> The session's volume is at least the threshold times its 20-session median. |
+         *     | `scanner_buy` <br/> The scanner says BUY for the share on the session. No threshold. |
+         * @enum {string}
+         */
+        AlertKind: "price_above" | "price_below" | "move_pct" | "volume_surge" | "scanner_buy";
         /** AnalysisFeedbackRequest */
         AnalysisFeedbackRequest: {
             /** @enum {integer} */
@@ -624,11 +1288,6 @@ export interface components {
             completed_at: string | null;
             created_at: string | null;
         };
-        /**
-         * AnalysisStatus
-         * @enum {string}
-         */
-        AnalysisStatus: "queued" | "running" | "completed" | "partial" | "failed" | "cancelled";
         /** ChartUploadResource */
         ChartUploadResource: {
             id: string;
@@ -655,7 +1314,7 @@ export interface components {
             deduplicated: boolean;
             analysis: {
                 id: string;
-                status: components["schemas"]["AnalysisStatus"];
+                status: string;
             } | null;
             created_at: string | null;
         };
@@ -697,13 +1356,53 @@ export interface components {
          * InstrumentType
          * @enum {string}
          */
-        InstrumentType: "equity" | "mutual_fund" | "debenture" | "index" | "etf";
+        InstrumentType: "equity" | "mutual_fund" | "debenture" | "index" | "etf" | "promoter_share";
         /** LoginRequest */
         LoginRequest: {
             /** Format: email */
             email: string;
             password: string;
             remember?: boolean;
+        };
+        /** MarketScanResource */
+        MarketScanResource: {
+            id: number | unknown;
+            stock: {
+                id: number | null;
+                symbol: string | null;
+                name: string | null;
+                sector: string | null;
+            } | unknown;
+            scanned_on: string | unknown;
+            as_of: (string | null) | unknown;
+            timeframe: string | unknown;
+            trading_style: string | unknown;
+            last_price: (number | null) | unknown;
+            bias: (string | null) | unknown;
+            setup_score: (number | null) | unknown;
+            decision: (string | null) | unknown;
+            decision_rationale: (string | null) | unknown;
+            structure: (string | null) | unknown;
+            last_event: (string | null) | unknown;
+            range_zone: (string | null) | unknown;
+            range_position: (number | null) | unknown;
+            trap_count: number | unknown;
+            opportunity_count: number | unknown;
+            has_viable_plan: boolean | unknown;
+            bar_count: number | unknown;
+            data_quality: (number | null) | unknown;
+            engine_version: (string | null) | unknown;
+            error_code: (string | null) | unknown;
+            error_message: (string | null) | unknown;
+            calibrated_probability: unknown;
+            next_day_history: ({
+                sample: number;
+                up_rate: number | null;
+                down_rate: number | null;
+                flat_rate: number | null;
+            } | null) | unknown;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * OutcomeResult
@@ -718,7 +1417,9 @@ export interface components {
         /** PredictionResource */
         PredictionResource: {
             id: string;
-            analysis_id: string;
+            source: string;
+            analysis_id: string | null;
+            market_scan_id: number | null;
             kind: string;
             scenario: string;
             direction: string;
@@ -775,6 +1476,35 @@ export interface components {
             position_quantity?: number | null;
             user_thesis?: string | null;
             force?: boolean;
+            /**
+             * @description Attaching a ticker to an upload that has none, so a vision-only run can be redone
+             *     properly. Same shape as the upload rule.
+             */
+            symbol?: string | null;
+            exchange?: string | null;
+            /** @description "This chart really is this symbol" — overrides the engine's chart-identity check. */
+            confirm_symbol?: boolean;
+        };
+        /**
+         * SaveScreenRequest
+         * @description A saved `EQS` screen (P8-14). Each filter is checked against its field's kind: numbers take
+         *     `gte`/`lte` with a number, text and yes/no fields take `eq` with a string or a boolean.
+         */
+        SaveScreenRequest: {
+            /** @description Letters, digits, spaces and dashes: it is typed after `EQS` in the command bar. */
+            name: string;
+            filters: {
+                /** @enum {string} */
+                field: "close" | "change_pct" | "return_1w_pct" | "return_1m_pct" | "return_3m_pct" | "turnover" | "volume_ratio" | "market_cap" | "pe_ratio" | "pbv" | "eps" | "book_value" | "dividend_yield_pct" | "bonus_dividend_pct" | "rsi14" | "vs_sma50_pct" | "vs_sma200_pct" | "range_52w_pct" | "setup_score" | "quant_pct" | "sector" | "decision" | "bias" | "above_sma50" | "above_sma200" | "new_high" | "new_low" | "traded";
+                /** @enum {string} */
+                op: "gte" | "lte" | "eq";
+                value: string;
+            }[];
+            sort?: {
+                field: string;
+                /** @enum {string} */
+                dir: "asc" | "desc";
+            };
         };
         /** StockResource */
         StockResource: {
@@ -869,6 +1599,18 @@ export interface components {
             max_position_pct?: number;
             default_style?: components["schemas"]["TradingStyle"];
             min_rr_override?: number | null;
+            /** @description The /terminal workspace (P8-01): its grid and what each panel shows. Replaced whole. */
+            terminal: {
+                /** @enum {string} */
+                layout: "single" | "split" | "focus" | "quad";
+                panels: {
+                    fn: string;
+                    symbol: string | null;
+                    /** @enum {string} */
+                    link: "amber" | "blue" | "green" | "none";
+                    args: string | null;
+                }[];
+            };
         };
         /** UpdateTradeRequest */
         UpdateTradeRequest: {
@@ -982,6 +1724,80 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "alpha-portfolio.show": {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            review: {
+                                [key: string]: unknown;
+                            };
+                            record: {
+                                started_on: string | null;
+                                reviews: number;
+                                nav: number;
+                                benchmark_nav: number;
+                                return_pct: number;
+                                benchmark_return_pct: number;
+                                open_positions: number;
+                                closed_trades: number;
+                                win_rate_pct: number | null;
+                                average_net_pct: number | null;
+                            };
+                            nav: {
+                                as_of: string;
+                                nav: number;
+                                benchmark_nav: number;
+                                week_return_pct: number | null;
+                                benchmark_week_pct: number | null;
+                            }[];
+                            changes: {
+                                as_of: string;
+                                entries: string;
+                                exits: string;
+                            }[];
+                        };
+                        meta: {
+                            as_of: string;
+                            built_at: string | null;
+                            stocks: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "ALPHA_NOT_BUILT";
+                            /** @constant */
+                            message: "The alpha portfolio has not been reviewed yet. It is reviewed every Friday evening.";
+                            details: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "charts.analyze": {
         parameters: {
             query?: never;
@@ -1465,6 +2281,460 @@ export interface operations {
             };
         };
     };
+    "market-data.status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sync: {
+                                running: string;
+                                total: number;
+                                pending: number;
+                                done: unknown;
+                                failed: number;
+                                /** @description A fraction, so the client does not have to guess at the arithmetic. */
+                                progress: number | null;
+                                started_at: string | null;
+                                finished_at: string | null;
+                            } | {
+                                running: boolean;
+                                total: number;
+                                pending: number;
+                                failed: number;
+                                progress: null;
+                                started_at: null;
+                                finished_at: null;
+                            };
+                            scan: {
+                                running: string;
+                                total: number;
+                                pending: number;
+                                done: unknown;
+                                failed: number;
+                                /** @description A fraction, so the client does not have to guess at the arithmetic. */
+                                progress: number | null;
+                                started_at: string | null;
+                                finished_at: string | null;
+                            } | {
+                                running: boolean;
+                                total: number;
+                                pending: number;
+                                failed: number;
+                                progress: null;
+                                started_at: null;
+                                finished_at: null;
+                            };
+                            coverage: {
+                                stocks_total: number;
+                                stocks_with_bars: number;
+                                bars: number;
+                                latest_bar: string | null;
+                                scanned: number;
+                                last_scan: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "market-data.sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sync: {
+                                running: string;
+                                total: number;
+                                pending: number;
+                                done: unknown;
+                                failed: number;
+                                /** @description A fraction, so the client does not have to guess at the arithmetic. */
+                                progress: number | null;
+                                started_at: string | null;
+                                finished_at: string | null;
+                            } | {
+                                running: boolean;
+                                total: number;
+                                pending: number;
+                                failed: number;
+                                progress: null;
+                                started_at: null;
+                                finished_at: null;
+                            };
+                            scan: {
+                                running: string;
+                                total: number;
+                                pending: number;
+                                done: unknown;
+                                failed: number;
+                                /** @description A fraction, so the client does not have to guess at the arithmetic. */
+                                progress: number | null;
+                                started_at: string | null;
+                                finished_at: string | null;
+                            } | {
+                                running: boolean;
+                                total: number;
+                                pending: number;
+                                failed: number;
+                                progress: null;
+                                started_at: null;
+                                finished_at: null;
+                            };
+                            coverage: {
+                                stocks_total: number;
+                                stocks_with_bars: number;
+                                bars: number;
+                                latest_bar: string | null;
+                                scanned: number;
+                                last_scan: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "SYNC_IN_PROGRESS";
+                            /** @constant */
+                            message: "A market-data sync is already running.";
+                            details: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "market-data.scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sync: {
+                                running: string;
+                                total: number;
+                                pending: number;
+                                done: unknown;
+                                failed: number;
+                                /** @description A fraction, so the client does not have to guess at the arithmetic. */
+                                progress: number | null;
+                                started_at: string | null;
+                                finished_at: string | null;
+                            } | {
+                                running: boolean;
+                                total: number;
+                                pending: number;
+                                failed: number;
+                                progress: null;
+                                started_at: null;
+                                finished_at: null;
+                            };
+                            scan: {
+                                running: string;
+                                total: number;
+                                pending: number;
+                                done: unknown;
+                                failed: number;
+                                /** @description A fraction, so the client does not have to guess at the arithmetic. */
+                                progress: number | null;
+                                started_at: string | null;
+                                finished_at: string | null;
+                            } | {
+                                running: boolean;
+                                total: number;
+                                pending: number;
+                                failed: number;
+                                progress: null;
+                                started_at: null;
+                                finished_at: null;
+                            };
+                            coverage: {
+                                stocks_total: number;
+                                stocks_with_bars: number;
+                                bars: number;
+                                latest_bar: string | null;
+                                scanned: number;
+                                last_scan: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "market-pulse.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                        meta: {
+                            as_of: string;
+                            built_at: string | null;
+                            /** @description Whether the setup is still paying, from the weekly and monthly re-tests. */
+                            health: {
+                                /** @constant */
+                                status: "active";
+                                reason: string;
+                                weekly: ({
+                                    period: string;
+                                    /** @enum {string} */
+                                    label: "last 12 months" | "last 3 years";
+                                    as_of: string;
+                                    starts_on: string;
+                                    tested_at: string | null;
+                                    stocks: number;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                                monthly: ({
+                                    period: string;
+                                    /** @enum {string} */
+                                    label: "last 12 months" | "last 3 years";
+                                    as_of: string;
+                                    starts_on: string;
+                                    tested_at: string | null;
+                                    stocks: number;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "PULSE_NOT_BUILT";
+                            /** @constant */
+                            message: "The market pulse has not been built yet. It is built after each nightly price sync.";
+                            details: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "market-scan.index": {
+        parameters: {
+            query?: {
+                scanned_on?: string | null;
+                bias?: "bullish" | "bearish" | "neutral" | null;
+                decision?: "buy" | "wait" | "hold" | "sell" | "avoid" | null;
+                range_zone?: "premium" | "discount" | "equilibrium" | null;
+                min_score?: number | null;
+                traps?: boolean | null;
+                opportunities?: boolean | null;
+                viable?: boolean | null;
+                q?: string | null;
+                sort?: "score" | "score_asc" | "traps" | "opportunities" | "symbol" | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `MarketScanResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MarketScanResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                            scanned_on: unknown;
+                            last_scanned_at: string | null;
+                            session_only: boolean;
+                            summary: {
+                                scanned: number;
+                                unreadable: number;
+                                bullish: number;
+                                bearish: number;
+                                neutral: number;
+                                with_traps: number;
+                                with_opportunities: number;
+                                viable_plans: number;
+                            };
+                            /**
+                             * @description Said once, here, so no client has to infer it: the score is a ranking.
+                             * @constant
+                             */
+                            score_note: "setup_score ranks setups; it is not a probability. Probabilities appear only as base rates, each with its sample size.";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "market-scan.hotlist": {
+        parameters: {
+            query?: {
+                scanned_on?: string | null;
+                bias?: "bullish" | "bearish" | "neutral" | null;
+                decision?: "buy" | "wait" | "hold" | "sell" | "avoid" | null;
+                range_zone?: "premium" | "discount" | "equilibrium" | null;
+                min_score?: number | null;
+                traps?: boolean | null;
+                opportunities?: boolean | null;
+                viable?: boolean | null;
+                q?: string | null;
+                sort?: "score" | "score_asc" | "traps" | "opportunities" | "symbol" | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string;
+                        meta: {
+                            scanned_on: unknown;
+                            last_scanned_at: string | null;
+                            summary: {
+                                scanned: number;
+                                unreadable: number;
+                                bullish: number;
+                                bearish: number;
+                                neutral: number;
+                                with_traps: number;
+                                with_opportunities: number;
+                                viable_plans: number;
+                            };
+                            per_group: unknown;
+                            /** @constant */
+                            score_note: "setup_score ranks setups; it is not a probability. Probabilities appear only as base rates, each with its sample size.";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "market-scan.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The stock ID */
+                stock: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `MarketScanResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MarketScanResource"];
+                        detail: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -1495,7 +2765,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateSettingsRequest"];
             };
@@ -1514,6 +2784,373 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "paper.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            capital: number;
+                            fill: string;
+                            as_of: unknown;
+                            fee_note: string | null;
+                            accounts: {
+                                key: string;
+                                meta: string;
+                                started_on: string;
+                                as_of: string;
+                                summary: string;
+                                holdings: number;
+                                pending: number;
+                                readiness: string;
+                                sessions: string;
+                                return: string;
+                                risk: string;
+                                vs_market: string;
+                                trades: unknown[];
+                                activity: string;
+                                spark: unknown[];
+                            }[];
+                            comparison: unknown[][];
+                            correlation: {
+                                keys: unknown[];
+                                values: (number | null)[][];
+                            };
+                            consensus: string[];
+                            /** @constant */
+                            method: "Each account starts with the same capital on its model's first signal and trades forward only: decisions after a close fill at the next session's open, in whole shares, with the exchange's fees and capital gains tax. Sharpe and Sortino use a zero risk-free rate and 240 sessions a year.";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "paper.stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            symbol: string;
+                            name: string;
+                            sector: string | null;
+                            stock_id: number;
+                            as_of: string | null;
+                            last_close: string | null;
+                            change_pct: number | null;
+                            capital: number;
+                            fill: string;
+                            paper: {
+                                traded: boolean;
+                                first_buy: string;
+                                holding_accounts: number;
+                                accounts: {
+                                    key: string;
+                                    meta: string;
+                                    /** @enum {string} */
+                                    status: "holding" | "pending" | "closed" | "never";
+                                    qty: string | 0;
+                                    average_cost: string | null;
+                                    price: string | null;
+                                    value: string | null;
+                                    weight_pct: string | null;
+                                    opened_on: string | null;
+                                    days_held: string | null;
+                                    pnl: number;
+                                    pnl_pct: string | null;
+                                    pts: number;
+                                    closed_trades: number;
+                                    why_bought: string | null;
+                                    why_sold: string | null;
+                                    pending: unknown[];
+                                    account_return_pct: string;
+                                }[];
+                                position: {
+                                    qty: number;
+                                    cost: number;
+                                    value: number;
+                                    average_cost: number;
+                                    pnl: number;
+                                    pnl_pct: number | null;
+                                } | null;
+                                realised_pnl: number;
+                                total_pnl: number;
+                                costs_paid: number;
+                                trades: (unknown[] | {
+                                    account: string;
+                                    open: boolean;
+                                    closed_on: null;
+                                    exit_price: null;
+                                    pnl_pct: string;
+                                    opened_on: string;
+                                    entry_price: string;
+                                    qty: string;
+                                    pnl: string;
+                                    days_held: string;
+                                    reason: string;
+                                })[];
+                                ledger: unknown[][];
+                                pending: unknown[][];
+                            };
+                            trade_analytics: {
+                                account: string;
+                                open: string;
+                                opened_on: string;
+                                closed_on: string | null;
+                                days_held: string;
+                                entry_price: number;
+                                last_price: number;
+                                move_pct: number;
+                                market_pct: number;
+                                excess_pct: number;
+                                mfe_pct: number;
+                                mae_pct: number;
+                                pnl: string;
+                                pnl_pct: string;
+                            }[];
+                            relative: ({
+                                date: string;
+                                stock: number;
+                                /** @constant */
+                                market: 100;
+                            } | {
+                                date: string;
+                                stock: number;
+                                market: number;
+                            })[];
+                            technicals: {
+                                available: boolean;
+                                close: unknown;
+                                ema21: number | null;
+                                ema50: number | null;
+                                ema200: number | null;
+                                rsi14: number | null;
+                                atr14: number | null;
+                                atr_pct: number | null;
+                                high_52w: unknown;
+                                low_52w: unknown;
+                                range_position_pct: number | null;
+                                from_high_pct: number;
+                                returns: [
+                                    {
+                                        /** @constant */
+                                        label: "1 week";
+                                        pct: number | null;
+                                    },
+                                    {
+                                        /** @constant */
+                                        label: "1 month";
+                                        pct: number | null;
+                                    },
+                                    {
+                                        /** @constant */
+                                        label: "3 months";
+                                        pct: number | null;
+                                    },
+                                    {
+                                        /** @constant */
+                                        label: "6 months";
+                                        pct: number | null;
+                                    },
+                                    {
+                                        /** @constant */
+                                        label: "1 year";
+                                        pct: number | null;
+                                    }
+                                ];
+                                average_volume_20: number;
+                                average_turnover_20: number;
+                                volume_ratio: number | null;
+                            } | {
+                                available: boolean;
+                            };
+                            risk: {
+                                sessions: number;
+                                volatility_pct: number | null;
+                                beta: number | null;
+                                correlation: number | null;
+                                var95_pct: number | null;
+                                var95_npr: number | null;
+                                max_drawdown_1y_pct: number;
+                                from_peak_pct: number;
+                                /** @description Selling no more than a tenth of a normal day's volume, so the exit does not move the price. */
+                                days_to_exit: number | null;
+                                no_trade_days_60: number;
+                            };
+                            models: {
+                                history: string[];
+                                quant: {
+                                    percentile: string | null;
+                                    first_percentile: string | null;
+                                    rank: string | null;
+                                    reasons: string | string[];
+                                };
+                                styles: {
+                                    key: string;
+                                    account: string;
+                                    investor: string;
+                                    idea: string;
+                                    score_pct: string | null;
+                                    first_score_pct: string | null;
+                                    checks: string | string[];
+                                    in_list: boolean;
+                                }[];
+                            };
+                            alpha: unknown[];
+                            scan: {
+                                scanned_on: string;
+                                decision: string | null;
+                                rationale: string | null;
+                                setup_score: number | null;
+                                bias: string | null;
+                                structure: string | null;
+                                last_event: string | null;
+                                range_zone: string | null;
+                                warnings: string[];
+                                outlook: unknown[];
+                                levels: {
+                                    [key: string]: unknown;
+                                }[];
+                                plans: {
+                                    [key: string]: unknown;
+                                }[];
+                            } | null;
+                            profile: {
+                                trend: string | null;
+                                read: unknown[] | null;
+                                quick_trend: unknown[] | null;
+                                performance: string | string[];
+                                liquidity: string | null;
+                            } | null;
+                            prospects: {
+                                from: string | null;
+                                sessions: number;
+                                horizons: ({
+                                    sessions: string;
+                                    label: string;
+                                    windows: number;
+                                    enough: boolean;
+                                } | {
+                                    sessions: string;
+                                    label: string;
+                                    windows: number;
+                                    enough: boolean;
+                                    up_pct: number;
+                                    p10_pct: number;
+                                    p25_pct: number;
+                                    median_pct: number;
+                                    p75_pct: number;
+                                    p90_pct: number;
+                                    bear_price: number;
+                                    base_price: number;
+                                    bull_price: number;
+                                })[];
+                                /** @constant */
+                                note: "Every overlapping window of this share's own daily history, before costs. A range of what has happened, not a prediction.";
+                            };
+                            working: string[];
+                            not_working: string[];
+                            balance: {
+                                /** @enum {string} */
+                                label: "Evidence leans positive" | "Evidence leans negative" | "Evidence is mixed";
+                                /** @enum {string} */
+                                tone: "good" | "bad" | "neutral";
+                                for: number;
+                                against: number;
+                            };
+                            bars: unknown[];
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "STOCK_NOT_FOUND";
+                            message: string;
+                            details: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "paper.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[] | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "PAPER_ACCOUNT_EMPTY";
+                            /** @constant */
+                            message: "This model has not given a signal yet, so its paper account has not started.";
+                            details: string;
+                        };
+                    } | {
+                        error: {
+                            /** @constant */
+                            code: "PAPER_ACCOUNT_NOT_FOUND";
+                            message: string;
+                            details: string;
+                        };
+                    };
+                };
+            };
         };
     };
     "predictions.index": {
@@ -1702,6 +3339,378 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reports.hotlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            session: string;
+                            last_bar: unknown;
+                            sessions: unknown[];
+                            market_next: ({
+                                date: string | unknown;
+                            } & {
+                                [key: string]: unknown;
+                            }) | null;
+                            groups: {
+                                [key: string]: {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            history: string[];
+                            per_group: number;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "NOT_SCANNED";
+                            /** @constant */
+                            message: "Nothing has been scanned yet.";
+                            details: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reports.alpha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            started_on: string;
+                            as_of: string;
+                            slots: number;
+                            positions: {
+                                id: number;
+                                symbol: string;
+                                name: string | null;
+                                sector: string | null;
+                                opened_on: string;
+                                closed_on: string | null;
+                                entry_price: number;
+                                entry_rank: number | null;
+                                entry_why: string | null;
+                                price: number;
+                                return_pct: number;
+                                net_return_pct: number | null;
+                                best_pct: unknown;
+                                worst_pct: unknown;
+                                sessions: number;
+                                exit_code: string | null;
+                                exit_why: string | null;
+                                stop_price: string | null;
+                                trail_price: string | null;
+                                status: string | ("closed" | "holding");
+                                note: string | null;
+                                path: [
+                                    {
+                                        date: string;
+                                        close: string;
+                                        pct: number;
+                                    }
+                                ];
+                            }[];
+                            batches: unknown[];
+                            sectors: unknown[];
+                            daily: [
+                                {
+                                    date: string;
+                                    portfolio: number;
+                                    benchmark: number;
+                                    held: number;
+                                }
+                            ];
+                            weekly: {
+                                date: string;
+                                nav: number;
+                                benchmark_nav: number;
+                                entries: number;
+                                exits: number;
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "ALPHA_NOT_BUILT";
+                            /** @constant */
+                            message: "The alpha portfolio has not been reviewed yet.";
+                            details: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "reports.alpha.position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The position ID */
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            symbol: string;
+                            name: string | null;
+                            sector: string | null;
+                            opened_on: string;
+                            closed_on: string | null;
+                            entry_price: number;
+                            entry_rank: number | null;
+                            entry_percentile: number | null;
+                            entry_why: string | null;
+                            entry_reasons: {
+                                [key: string]: unknown;
+                            }[];
+                            exit_price: number | null;
+                            exit_code: string | null;
+                            exit_why: string | null;
+                            price: number;
+                            return_pct: number;
+                            net_return_pct: number | null;
+                            weeks_held: number | null;
+                            sessions: number;
+                            high_since_entry: number;
+                            low_since_entry: number;
+                            best_pct: number;
+                            worst_pct: number;
+                            /** @description After the sale: what the share did next, so a good exit can be told from a bad one. */
+                            after_exit: {
+                                sessions: number;
+                                last_date: string;
+                                last_close: string;
+                                change_pct: number;
+                            } | null;
+                            weeks: {
+                                as_of: string;
+                                price: string | null;
+                                return_pct: string | null;
+                                net_return_pct: string | null;
+                                percentile: string;
+                                stop_price: string | null;
+                                trail_price: string | null;
+                                status: string | ("sold" | "holding");
+                                note: string | null;
+                            }[];
+                            bars: {
+                                date: string;
+                                open: number;
+                                high: number;
+                                low: number;
+                                close: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "reports.pulse": {
+        parameters: {
+            query?: {
+                on?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            session: string;
+                            last_bar: null | string | number | Record<string, never>;
+                            sessions: {
+                                date: string;
+                                signals: number;
+                            }[];
+                            market_next: ({
+                                date: string | unknown;
+                            } & {
+                                [key: string]: unknown;
+                            }) | null;
+                            windows: unknown[];
+                            signals: ({
+                                symbol: string | unknown;
+                                name: (string | null) | unknown;
+                                sector: (string | null) | unknown;
+                                reference_close: number | unknown;
+                                stop: number | unknown;
+                                target: number | unknown;
+                                entry: (string | null) | unknown;
+                                /** @constant */
+                                status: "gapped_below_stop";
+                                entry_date: string;
+                                exit_date: null;
+                                r: null;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            aligned: {
+                                rows: ({
+                                    symbol: string | unknown;
+                                    name: (string | null) | unknown;
+                                    sector: (string | null) | unknown;
+                                    close: number | unknown;
+                                    return_pct: (string | null) | unknown;
+                                    month_pct: (string | null) | unknown;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                summary: {
+                                    count: number;
+                                    graded: number;
+                                    up: number;
+                                    average_next_pct: number | null;
+                                    average_to_date_pct: number | null;
+                                    vs_market_pct: number | null;
+                                };
+                            };
+                            gainers: {
+                                rows: ({
+                                    symbol: string | unknown;
+                                    name: (string | null) | unknown;
+                                    sector: (string | null) | unknown;
+                                    close: number | unknown;
+                                    return_pct: (string | null) | unknown;
+                                    month_pct: (string | null) | unknown;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                summary: {
+                                    count: number;
+                                    graded: number;
+                                    up: number;
+                                    average_next_pct: number | null;
+                                    average_to_date_pct: number | null;
+                                    vs_market_pct: number | null;
+                                };
+                            };
+                            losers: {
+                                rows: ({
+                                    symbol: string | unknown;
+                                    name: (string | null) | unknown;
+                                    sector: (string | null) | unknown;
+                                    close: number | unknown;
+                                    return_pct: (string | null) | unknown;
+                                    month_pct: (string | null) | unknown;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                summary: {
+                                    count: number;
+                                    graded: number;
+                                    up: number;
+                                    average_next_pct: number | null;
+                                    average_to_date_pct: number | null;
+                                    vs_market_pct: number | null;
+                                };
+                            };
+                            sectors_next: unknown[];
+                            history: {
+                                session: string;
+                                breadth_pct: string | null;
+                                day_median_pct: string | null;
+                                next_session: string | null;
+                                market_next_pct: string | null;
+                                aligned: {
+                                    count: number;
+                                    average_pct: number | null;
+                                };
+                                gainers: {
+                                    count: number;
+                                    average_pct: number | null;
+                                };
+                                signals: {
+                                    count: number;
+                                    average_pct: number | null;
+                                };
+                                track_total_r: string | null;
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "PULSE_NOT_BUILT";
+                            /** @constant */
+                            message: "No market pulse has been built yet.";
+                            details: string;
+                        };
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
         };
     };
@@ -1922,6 +3931,113 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "stats.heat": {
+        parameters: {
+            query?: {
+                add_risk?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            account_size: number | null;
+                            limit_pct: number;
+                            open_positions: number;
+                            total_risk: number;
+                            heat_pct: number | null;
+                            /** @enum {string} */
+                            status: "over" | "ok" | "unknown";
+                            incomplete: boolean;
+                            positions: {
+                                trade_id: string;
+                                symbol: string | null;
+                                side: string;
+                                quantity: number;
+                                entry_price: number;
+                                stop_loss: number;
+                                position_value: number;
+                                risk: number;
+                                risk_pct: number | null;
+                            }[];
+                            no_stop: {
+                                trade_id: string;
+                                symbol: string | null;
+                                side: string;
+                                quantity: number;
+                                entry_price: number;
+                                position_value: number;
+                            }[];
+                            projected: {
+                                add_risk: number;
+                                total_risk: number;
+                                heat_pct: number | null;
+                                /** @enum {string} */
+                                status: "over" | "ok" | "unknown";
+                            };
+                            note: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "stats.odds-drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            resolved: number;
+                            open: number;
+                            expected_win_rate: number | null;
+                            live: Record<string, never>;
+                            /**
+                             * @description Overall, the expectation is a single average, so judge it against the live range alone.
+                             * @enum {string}
+                             */
+                            status: "too_few" | "in_line" | "better" | "worse";
+                            buckets: {
+                                key: string;
+                                label: string;
+                                backtest: {
+                                    trades: number;
+                                    win_rate: number;
+                                    win_low: number;
+                                    win_high: number;
+                                    avg_r: number;
+                                };
+                                live: Record<string, never>;
+                                /** @enum {string} */
+                                status: "in_line" | "better" | "worse" | "too_few";
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "stats.calibration": {
         parameters: {
             query?: never;
@@ -1993,6 +4109,31 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "stocks.by-symbol": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `StockResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StockResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "stocks.show": {
         parameters: {
             query?: never;
@@ -2015,6 +4156,1070 @@ export interface operations {
                         data: components["schemas"]["StockResource"] & Record<string, never>;
                     };
                 };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "stocks.profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The stock ID */
+                stock: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: string;
+                        };
+                    };
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "ENGINE_UNAVAILABLE";
+                            /** @constant */
+                            message: "The analysis engine is not reachable right now.";
+                            details: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "strategies.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                        meta: {
+                            as_of: string;
+                            built_at: string | null;
+                            stocks: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "STRATEGIES_NOT_BUILT";
+                            /** @constant */
+                            message: "The strategies report has not been built yet. It is built after each nightly price sync.";
+                            details: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "terminal.description": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The stock ID */
+                stock: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            stock: {
+                                id: number;
+                                symbol: string;
+                                name: string;
+                                sector: string | null;
+                                instrument_type: string;
+                            };
+                            quote: {
+                                as_of: string;
+                                open: number;
+                                high: number;
+                                low: number;
+                                close: number;
+                                volume: number | null;
+                                previous_close: number | null;
+                                change: number | null;
+                                change_pct: number | null;
+                                range_sessions: number;
+                                high_52w: unknown;
+                                low_52w: unknown;
+                                range_position_pct: number | null;
+                            } | null;
+                            fundamentals: string;
+                            fundamentals_as_of: string | null;
+                            fundamentals_stale: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "terminal.monitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            as_of: string;
+                            skipped_partial: string;
+                            index: ({
+                                as_of: string | unknown;
+                                close: string | unknown;
+                            } & {
+                                [key: string]: unknown;
+                            }) | null;
+                            shares: {
+                                symbol: string;
+                                name: string;
+                                sector: string;
+                                last_date: string;
+                                traded: boolean;
+                                suspect: string;
+                                close: number;
+                                previous_close: number | null;
+                                day_high: number | null;
+                                day_low: number | null;
+                                /** @description A share that did not trade on the session did not move on it. */
+                                change_pct: number | null;
+                                return_1w_pct: number | null;
+                                return_1m_pct: number | null;
+                                return_3m_pct: number | null;
+                                volume: number | null;
+                                /** @description Close × volume: merolagani's bars carry no traded amount. */
+                                turnover: number;
+                                volume_ratio: number | null;
+                                market_cap: number | null;
+                                above_sma50: boolean | null;
+                                above_sma200: boolean | null;
+                                sma50: number | null;
+                                sma200: number | null;
+                                high_52w: number | null;
+                                low_52w: number | null;
+                                new_high: boolean | null;
+                                new_low: boolean | null;
+                                sessions: number;
+                            }[];
+                            breadth: {
+                                shares: number;
+                                traded: number;
+                                advancers: number;
+                                decliners: number;
+                                unchanged: number;
+                                above_sma50: {
+                                    count: number;
+                                    of: number;
+                                    pct: number;
+                                } | null;
+                                above_sma200: {
+                                    count: number;
+                                    of: number;
+                                    pct: number;
+                                } | null;
+                                new_highs: number;
+                                new_lows: number;
+                            };
+                            breadth_history: {
+                                date: string;
+                                advancers: number;
+                                decliners: number;
+                                ad_line: number;
+                                index_close: string | null;
+                            }[];
+                            sectors: string[];
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "INSUFFICIENT_DATA";
+                            /** @constant */
+                            message: "No NEPSE share has daily bars yet. Sync market data first.";
+                            details: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "terminal.stats": {
+        parameters: {
+            query?: {
+                symbols?: string | null;
+                sector?: string | null;
+                window?: "60" | "120" | "250";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        } | null;
+                        meta: {
+                            unknown: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "INSUFFICIENT_DATA";
+                            message: string | "None of these shares has daily bars yet.";
+                            details: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: string;
+                        };
+                    };
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "ENGINE_UNAVAILABLE";
+                            /** @constant */
+                            message: "The analysis engine is not reachable right now.";
+                            details: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "terminal.screen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            as_of: string;
+                            scan_as_of: unknown;
+                            quant_as_of: string | null;
+                            rows: ({
+                                pe_ratio: number | null;
+                                pbv: number | null;
+                                eps: number | null;
+                                book_value: number | null;
+                                cash_dividend_pct: number | null;
+                                bonus_dividend_pct: number | null;
+                                /** @description The last cash dividend (a % of the paid-up value) against today's price. */
+                                dividend_yield_pct: number | null;
+                                fundamentals_as_of: string | null;
+                                rsi14: number | null;
+                                vs_sma50_pct: number | null;
+                                vs_sma200_pct: number | null;
+                                range_52w_pct: number | null;
+                                decision: string | null;
+                                setup_score: string | null;
+                                bias: string | null;
+                                quant_pct: number | null;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "INSUFFICIENT_DATA";
+                            /** @constant */
+                            message: "No NEPSE share has daily bars yet. Sync market data first.";
+                            details: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "terminal.screens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            name: string;
+                            filters: {
+                                field: string;
+                                op: string;
+                                value: unknown;
+                            }[];
+                            sort: {
+                                field: string;
+                                dir: string;
+                            } | null;
+                            updated_at: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "terminal.screens.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveScreenRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "terminal.screens.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The screen ID */
+                screen: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "terminal.brokers": {
+        parameters: {
+            query?: {
+                symbol?: string | null;
+                window?: "1" | "5" | "20";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            window: number;
+                            sessions: string[] | [
+                                unknown,
+                                unknown
+                            ];
+                            session_count: number;
+                            coverage: {
+                                latest: string;
+                                first: string;
+                                sessions: number;
+                                partial: number;
+                            } | null;
+                            turnover: number;
+                            brokers: unknown[];
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "INSUFFICIENT_DATA";
+                            /** @constant */
+                            message: "No floorsheet imported yet. Run `php artisan market:floorsheet`.";
+                            details: string;
+                        };
+                    } | {
+                        error: {
+                            /** @constant */
+                            code: "NOT_FOUND";
+                            message: string;
+                            details: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "terminal.news": {
+        parameters: {
+            query?: {
+                symbol?: string | null;
+                tag?: "dividend" | "agm" | "issue" | "results" | "regulator" | "merger" | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            title: string;
+                            teaser: string | null;
+                            url: string;
+                            published_at: string;
+                            tags: unknown;
+                            symbols: string;
+                        }[];
+                        meta: {
+                            symbol: string | null;
+                            stale: boolean;
+                            /** @constant */
+                            source: "merolagani";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "NOT_FOUND";
+                            message: string;
+                            details: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "terminal.news.refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            pages: number;
+                            seen: number;
+                            new: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "UPSTREAM_UNAVAILABLE";
+                            message: string;
+                            details: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "terminal.watchlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            name: string;
+                            symbols: unknown[];
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "terminal.watchlists.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            name: string;
+                            symbols: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "terminal.watchlists.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The watchlist ID */
+                watchlist: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "terminal.watchlists.items.add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The watchlist ID */
+                watchlist: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    symbol: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            name: string;
+                            symbols: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "terminal.watchlists.items.remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The watchlist ID */
+                watchlist: number;
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            name: string;
+                            symbols: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "terminal.portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            positions: {
+                                key: string;
+                                symbol: string;
+                                name: string;
+                                sector: string;
+                                side: string;
+                                trades: string;
+                                quantity: string;
+                                average_entry: number;
+                                last_close: number;
+                                last_date: unknown;
+                                market_value: number;
+                                unrealised_pnl: number;
+                                unrealised_pct: number;
+                                exit_costs: number;
+                            }[];
+                            unpriced: string[];
+                            risk: {
+                                [key: string]: unknown;
+                            } | null;
+                            sectors: unknown[];
+                            heat: {
+                                account_size: number | null;
+                                limit_pct: number;
+                                open_positions: number;
+                                total_risk: number;
+                                heat_pct: number | null;
+                                /** @enum {string} */
+                                status: "over" | "ok" | "unknown";
+                                incomplete: boolean;
+                                positions: {
+                                    trade_id: string;
+                                    symbol: string | null;
+                                    side: string;
+                                    quantity: number;
+                                    entry_price: number;
+                                    stop_loss: number;
+                                    position_value: number;
+                                    risk: number;
+                                    risk_pct: number | null;
+                                }[];
+                                no_stop: {
+                                    trade_id: string;
+                                    symbol: string | null;
+                                    side: string;
+                                    quantity: number;
+                                    entry_price: number;
+                                    position_value: number;
+                                }[];
+                                projected: {
+                                    add_risk: number;
+                                    total_risk: number;
+                                    heat_pct: number | null;
+                                    /** @enum {string} */
+                                    status: "over" | "ok" | "unknown";
+                                };
+                                note: string;
+                            };
+                            totals: unknown[];
+                        } | {
+                            positions: string[];
+                            unpriced: string[];
+                            risk: null;
+                            sectors: string[];
+                            heat: {
+                                account_size: number | null;
+                                limit_pct: number;
+                                open_positions: number;
+                                total_risk: number;
+                                heat_pct: number | null;
+                                /** @enum {string} */
+                                status: "over" | "ok" | "unknown";
+                                incomplete: boolean;
+                                positions: {
+                                    trade_id: string;
+                                    symbol: string | null;
+                                    side: string;
+                                    quantity: number;
+                                    entry_price: number;
+                                    stop_loss: number;
+                                    position_value: number;
+                                    risk: number;
+                                    risk_pct: number | null;
+                                }[];
+                                no_stop: {
+                                    trade_id: string;
+                                    symbol: string | null;
+                                    side: string;
+                                    quantity: number;
+                                    entry_price: number;
+                                    position_value: number;
+                                }[];
+                                projected: {
+                                    add_risk: number;
+                                    total_risk: number;
+                                    heat_pct: number | null;
+                                    /** @enum {string} */
+                                    status: "over" | "ok" | "unknown";
+                                };
+                                note: string;
+                            };
+                            totals: null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            message: string;
+                            details: string;
+                        };
+                    };
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "ENGINE_UNAVAILABLE";
+                            /** @constant */
+                            message: "The analysis engine is not reachable right now.";
+                            details: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "terminal.alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            alerts: {
+                                id: number;
+                                symbol: string | null;
+                                kind: string;
+                                threshold: number | null;
+                                active: boolean;
+                                last_triggered_on: string | null;
+                            }[];
+                            notifications: {
+                                id: number;
+                                kind: string;
+                                symbol: string | null;
+                                session: string;
+                                message: string;
+                                read: boolean;
+                                created_at: string;
+                            }[];
+                            unread: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "terminal.alerts.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    symbol: string;
+                    kind: components["schemas"]["AlertKind"];
+                    threshold?: number | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            symbol: string | null;
+                            kind: string;
+                            threshold: number | null;
+                            active: boolean;
+                            last_triggered_on: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "terminal.alerts.read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "terminal.alerts.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The alert ID */
+                alert: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];

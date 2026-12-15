@@ -36,6 +36,7 @@ import type { ExitReason, Trade } from "@/lib/api/types";
 
 import { JournalAnalyticsPanel } from "@/features/stats/journal-analytics";
 
+import { PortfolioHeatPanel } from "./portfolio-heat";
 import { useCloseTrade, useTrades } from "./queries";
 import { TradeForm } from "./trade-form";
 
@@ -73,6 +74,8 @@ export function JournalView() {
           </CardContent>
         </Card>
       ) : null}
+
+      <PortfolioHeatPanel />
 
       <JournalAnalyticsPanel />
 

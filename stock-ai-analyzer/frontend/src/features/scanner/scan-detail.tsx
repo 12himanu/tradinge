@@ -1,12 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { BIAS_GLYPH, BIAS_TONE, DECISION_LABEL, DECISION_TONE } from "@/features/analysis/display";
 import type { BaseRate, MarketScan, ScanSignal } from "@/lib/api/types";
@@ -14,6 +10,7 @@ import type { BaseRate, MarketScan, ScanSignal } from "@/lib/api/types";
 import {
   edgeOf,
   evidenceWeight,
+  hasDirectionalRates,
   percent,
   price,
   signalTypeLabel,
@@ -24,86 +21,13 @@ import {
   ZONE_LABEL,
   ZONE_TONE,
 } from "./display";
-import { useStockScan } from "./queries";
-
-type Props = {
-  stockId: number | null;
-  symbol: string | null;
-  onClose: () => void;
-};
-
-/**
- * Everything the engine saw on one stock, in the order a person actually reads a chart: where the
- * market stands, what could go wrong, what could go right, what it has been worth before, and only
- * then the arithmetic of a trade.
- */
-export function ScanDetail({ stockId, symbol, onClose }: Props) {
-  const scan = useStockScan(stockId);
-  const panel = useRef<HTMLDivElement>(null);
-
-  // Escape closes, and focus moves into the panel so a keyboard user is not left behind the table.
-  useEffect(() => {
-    if (stockId === null) return;
-    panel.current?.focus();
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [stockId, onClose]);
-
-  if (stockId === null) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <button
-        type="button"
-        aria-label="Close details"
-        className="absolute inset-0 bg-background/60 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      <div
-        ref={panel}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${symbol ?? "Stock"} scan detail`}
-        className="relative flex h-full w-full max-w-xl flex-col overflow-y-auto border-l bg-background shadow-xl outline-none"
-      >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b bg-background/95 px-5 py-4 backdrop-blur">
-          <div className="min-w-0">
-            <h2 className="truncate text-lg font-semibold tracking-tight">{symbol ?? "—"}</h2>
-            <p className="truncate text-sm text-muted-foreground">
-              {scan.data?.stock.name ?? "Loading…"}
-            </p>
-          </div>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            Close
-          </Button>
-        </div>
-
-        <div className="grid gap-6 px-5 py-5">
-          {scan.isPending ? <DetailSkeleton /> : null}
-          {scan.isError ? (
-            <Alert variant="destructive">
-              <AlertTitle>Could not load the reading</AlertTitle>
-              <AlertDescription>{scan.error.message}</AlertDescription>
-            </Alert>
-          ) : null}
-          {scan.data ? <ScanReading scan={scan.data} /> : null}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /**
  * The engine's whole reading of one stock, in the order a person reads a chart: where the market
  * stands, what could go wrong, what could go right, what it has been worth before, and only then
  * the arithmetic of a trade.
  *
- * Exported because the stock page shows the same thing full-width; the drawer is just one frame
- * around it.
+ * Rendered full-width on the stock page, under the trade tickets.
  */
 export function ScanReading({ scan }: { scan: MarketScan }) {
   const traps = (scan.signals ?? []).filter((signal) => signal.kind === "trap");
@@ -112,6 +36,7 @@ export function ScanReading({ scan }: { scan: MarketScan }) {
 
   return (
     <>
+      <PlainEnglishSummary scan={scan} />
       <Standing scan={scan} />
 
       <Section
@@ -143,7 +68,11 @@ export function ScanReading({ scan }: { scan: MarketScan }) {
       <Factors scan={scan} />
 
       {context.length > 0 ? (
-        <Section title="Context" blurb="Real, but neither a trap nor an opening." count={context.length}>
+        <Section
+          title="Context"
+          blurb="Real, but neither a trap nor an opening."
+          count={context.length}
+        >
           {context.map((signal, index) => (
             <SignalRow key={`${signal.type}-${index}`} signal={signal} />
           ))}
@@ -169,6 +98,93 @@ export function ScanReading({ scan }: { scan: MarketScan }) {
         prediction — run a full analysis to put it on your record.
       </p>
     </>
+  );
+}
+
+function PlainEnglishSummary({ scan }: { scan: MarketScan }) {
+  const nextDay = scan.outlook?.find((horizon) => horizon.bars === 1);
+
+  if (scan.error_code !== null) {
+    return (
+      <section
+        aria-labelledby="plain-english"
+        className="grid gap-2 rounded-md border bg-muted/30 p-3"
+      >
+        <h3 id="plain-english" className="text-sm font-semibold">
+          In plain English
+        </h3>
+        <p className="text-sm">
+          The scanner could not read this stock: {scan.error_message ?? scan.error_code}
+        </p>
+      </section>
+    );
+  }
+
+  const direction =
+    scan.bias === "bullish"
+      ? "Recent price action leans upward."
+      : scan.bias === "bearish"
+        ? "Recent price action leans downward."
+        : "Recent price action does not show a clear direction.";
+  const location = scan.range_zone
+    ? {
+        premium: "The price is near the upper end of its recent range.",
+        equilibrium: "The price is around the middle of its recent range.",
+        discount: "The price is near the lower end of its recent range.",
+      }[scan.range_zone]
+    : null;
+
+  return (
+    <section
+      aria-labelledby="plain-english"
+      className="grid gap-2 rounded-md border bg-muted/30 p-3"
+    >
+      <h3 id="plain-english" className="text-sm font-semibold">
+        In plain English
+      </h3>
+      <p className="text-sm">{direction}</p>
+      {location ? <p className="text-sm">{location}</p> : null}
+      {scan.decision ? (
+        <p className="text-sm">
+          The scanner’s current view is {DECISION_LABEL[scan.decision].toLowerCase()}
+          {scan.decision_rationale ? `: ${scan.decision_rationale}` : "."}
+        </p>
+      ) : null}
+      <p className="text-sm">
+        It found {scan.trap_count} warning {scan.trap_count === 1 ? "sign" : "signs"} and{" "}
+        {scan.opportunity_count} possible {scan.opportunity_count === 1 ? "opening" : "openings"}.
+        {scan.has_viable_plan
+          ? " At least one suggested plan passes the risk and fee checks."
+          : " No suggested plan currently passes the risk and fee checks."}
+      </p>
+      <div className="rounded-md border bg-background px-3 py-2">
+        <p className="text-sm font-medium">What happened on the next trading day before?</p>
+        {hasDirectionalRates(nextDay) ? (
+          <p className="mt-1 text-sm">
+            Across {nextDay.sample.toLocaleString()} completed historical days, the price closed
+            higher {percent(nextDay.up_rate)}, lower {percent(nextDay.down_rate)}, and unchanged{" "}
+            {percent(nextDay.flat_rate)} of the time.
+          </p>
+        ) : (
+          <p className="mt-1 text-sm">
+            {nextDay?.up_rate !== null &&
+            nextDay?.up_rate !== undefined &&
+            (nextDay.down_rate === null ||
+              nextDay.down_rate === undefined ||
+              nextDay.flat_rate === null ||
+              nextDay.flat_rate === undefined)
+              ? "This saved scan has an older outcome breakdown. Run the scanner again to show higher, lower, and unchanged rates."
+              : nextDay
+                ? `There are ${nextDay.sample.toLocaleString()} past days, but not enough data to show reliable rates.`
+                : "A next-day history rate is not available for this scan yet. Run the scanner again to update it."}
+          </p>
+        )}
+        <p className="mt-1 text-xs text-muted-foreground">
+          These are past price movements for this stock, not a forecast of this setup or guaranteed
+          profit odds. Fees and your entry price can change the result.
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -219,7 +235,7 @@ function Standing({ scan }: { scan: MarketScan }) {
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
           A rank across the factors below, not a probability. Nothing here says how likely a trade
-          is to work; the base rates do that, and only for what has happened before.
+          is to work; historical rates show only what happened before, not the result of this trade.
         </p>
       </div>
     </section>
@@ -246,8 +262,9 @@ function BaseRates({ rates }: { rates: BaseRate[] }) {
         <h3 className="text-sm font-semibold tracking-tight">What happened before</h3>
         <p className="text-xs text-muted-foreground">
           Every earlier time each signal fired on this symbol, raced forward {horizon} bars to a
-          barrier one ATR either side. A tie counts as a loss. This is the only probability on the
-          page.
+          barrier one ATR either side. A tie counts as a loss. Unlike the unconditional daily rates,
+          these are specific to the signal, but they still describe past outcomes rather than a
+          promise about this trade.
         </p>
       </header>
 
@@ -272,7 +289,10 @@ function BaseRates({ rates }: { rates: BaseRate[] }) {
                 role="img"
                 aria-label={`${rate.favourable} favourable, ${rate.adverse} adverse, ${rate.unresolved} unresolved`}
               >
-                <span className="bg-emerald-500/70" style={{ width: `${rate.favourable_rate * 100}%` }} />
+                <span
+                  className="bg-emerald-500/70"
+                  style={{ width: `${rate.favourable_rate * 100}%` }}
+                />
                 <span className="bg-rose-500/70" style={{ width: `${rate.adverse_rate * 100}%` }} />
               </div>
 
@@ -317,9 +337,14 @@ function Plans({ scan }: { scan: MarketScan }) {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-sm font-medium">
               {titleCase(plan.entry_type)}
-              <span className="ml-2 text-xs font-normal text-muted-foreground">{plan.direction}</span>
+              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                {plan.direction}
+              </span>
             </span>
-            <Badge variant="outline" className={plan.viable ? SIGNAL_TONE.opportunity : SIGNAL_TONE.context}>
+            <Badge
+              variant="outline"
+              className={plan.viable ? SIGNAL_TONE.opportunity : SIGNAL_TONE.context}
+            >
               {plan.viable ? "Viable" : "Not viable"}
             </Badge>
           </div>
@@ -332,7 +357,10 @@ function Plans({ scan }: { scan: MarketScan }) {
               value={plan.targets.map((target) => price(target)).join(" · ") || "—"}
             />
             {/* Net is the one that matters: it is what the decision gate reads, after NEPSE fees. */}
-            <Stat label="R:R net" value={`${plan.rr_net.toFixed(2)} (${plan.rr_gross.toFixed(2)} gross)`} />
+            <Stat
+              label="R:R net"
+              value={`${plan.rr_net.toFixed(2)} (${plan.rr_gross.toFixed(2)} gross)`}
+            />
           </dl>
 
           <p className="mt-2 text-xs text-muted-foreground">
@@ -362,7 +390,11 @@ function Factors({ scan }: { scan: MarketScan }) {
   if (factors.length === 0) return null;
 
   return (
-    <Section title="What built the score" blurb="Each factor and the weight it carried." count={factors.length}>
+    <Section
+      title="What built the score"
+      blurb="Each factor and the weight it carried."
+      count={factors.length}
+    >
       {factors.map((factor) => (
         <div key={factor.key} className="grid gap-1 rounded-md border px-3 py-2">
           <div className="flex items-baseline justify-between gap-2">
@@ -380,7 +412,9 @@ function Factors({ scan }: { scan: MarketScan }) {
 
 function SignalRow({ signal }: { signal: ScanSignal }) {
   const zone =
-    signal.price_low !== null && signal.price_high !== null && signal.price_low !== signal.price_high
+    signal.price_low !== null &&
+    signal.price_high !== null &&
+    signal.price_low !== signal.price_high
       ? `${price(signal.price_low)} – ${price(signal.price_high)}`
       : signal.price_low !== null
         ? price(signal.price_low)
@@ -441,17 +475,6 @@ function Stat({ label, value }: { label: string; value: string }) {
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
-function DetailSkeleton() {
-  return (
-    <div className="grid gap-3">
-      <Skeleton className="h-6 w-40" />
-      <Skeleton className="h-20 w-full" />
-      <Skeleton className="h-32 w-full" />
-      <Skeleton className="h-32 w-full" />
     </div>
   );
 }

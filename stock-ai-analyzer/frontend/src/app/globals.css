@@ -49,70 +49,72 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
+  /* Neutral surfaces with one blue accent. The page sits a shade below the cards so they read
+     as raised without heavy shadows; green and red stay reserved for price direction. */
+  --background: oklch(0.985 0.002 264);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --primary: oklch(0.53 0.2 262);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
+  --secondary: oklch(0.96 0.004 264);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.955 0.004 264);
+  --muted-foreground: oklch(0.52 0.01 264);
+  --accent: oklch(0.95 0.02 262);
+  --accent-foreground: oklch(0.38 0.14 262);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --border: oklch(0.915 0.004 264);
+  --input: oklch(0.9 0.004 264);
+  --ring: oklch(0.62 0.17 262);
+  --chart-1: oklch(0.6 0.19 262);
+  --chart-2: oklch(0.7 0.15 162);
+  --chart-3: oklch(0.75 0.16 70);
+  --chart-4: oklch(0.6 0.2 300);
+  --chart-5: oklch(0.65 0.2 20);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary: oklch(0.53 0.2 262);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-accent: oklch(0.95 0.02 262);
+  --sidebar-accent-foreground: oklch(0.38 0.14 262);
+  --sidebar-border: oklch(0.915 0.004 264);
+  --sidebar-ring: oklch(0.62 0.17 262);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --background: oklch(0.15 0.006 264);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: oklch(0.195 0.008 264);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --primary: oklch(0.66 0.17 260);
+  --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --accent: oklch(0.3 0.06 262);
+  --accent-foreground: oklch(0.9 0.05 262);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
+  --ring: oklch(0.66 0.17 260);
+  --chart-1: oklch(0.68 0.17 260);
+  --chart-2: oklch(0.74 0.15 162);
+  --chart-3: oklch(0.8 0.15 75);
+  --chart-4: oklch(0.68 0.19 300);
+  --chart-5: oklch(0.7 0.19 20);
+  --sidebar: oklch(0.175 0.007 264);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.3 0.06 262);
+  --sidebar-accent-foreground: oklch(0.9 0.05 262);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 }
@@ -122,9 +124,95 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+  }
+  /* Prices line up in columns everywhere they are listed. */
+  table,
+  dd {
+    font-variant-numeric: tabular-nums;
+  }
+  h1 {
+    @apply tracking-tight;
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* ------------------------------------------------------------------ dashboard
+   Clean modern light: one teal accent on white, soft depth, a staggered reveal on load. */
+.dash {
+  --primary: oklch(0.56 0.1 192);
+  --primary-foreground: oklch(0.99 0 0);
+  --ring: oklch(0.62 0.1 192);
+  --accent: oklch(0.965 0.022 190);
+  --accent-foreground: oklch(0.36 0.07 195);
+  --dash-teal: oklch(0.62 0.11 190);
+  --dash-mint: oklch(0.9 0.06 170);
+}
+.dark .dash {
+  --primary: oklch(0.74 0.11 188);
+  --primary-foreground: oklch(0.18 0.02 200);
+  --ring: oklch(0.74 0.11 188);
+  --accent: oklch(0.28 0.04 195);
+  --accent-foreground: oklch(0.9 0.05 185);
+  --dash-teal: oklch(0.7 0.11 188);
+  --dash-mint: oklch(0.4 0.06 175);
+}
+
+/* The hero's light: two soft washes of teal and mint, and a faint dot grid fading out. */
+.dash-hero {
+  background:
+    radial-gradient(
+      60% 90% at 100% 0%,
+      color-mix(in oklch, var(--dash-mint) 55%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 80% at 0% 100%,
+      color-mix(in oklch, var(--dash-teal) 14%, transparent),
+      transparent 70%
+    ),
+    var(--card);
+}
+.dash-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--foreground) 14%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+  mask-image: linear-gradient(110deg, transparent 35%, black 100%);
+  opacity: 0.5;
+}
+
+/* Cards that lift a little under the pointer. */
+.dash-card {
+  @apply rounded-2xl bg-card shadow-[0_1px_2px_oklch(0.2_0.02_200/0.04),0_8px_24px_-12px_oklch(0.3_0.04_200/0.12)] ring-1 ring-foreground/[0.06] transition-[transform,box-shadow] duration-300 ease-out;
+}
+.dash-card-hover:hover {
+  @apply -translate-y-0.5 shadow-[0_2px_4px_oklch(0.2_0.02_200/0.05),0_16px_32px_-14px_oklch(0.35_0.06_195/0.25)];
+}
+
+@keyframes dash-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.dash-rise {
+  animation: dash-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-rise {
+    animation: none;
   }
 }
