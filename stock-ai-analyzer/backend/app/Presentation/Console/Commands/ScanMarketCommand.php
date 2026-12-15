@@ -8,6 +8,7 @@ use App\Application\Jobs\ScanMarketJob;
 use App\Application\Services\ScanStock;
 use App\Domain\Market\Models\Exchange;
 use App\Domain\Market\Models\Stock;
+use App\Domain\Shared\Enums\Timeframe;
 use App\Domain\Shared\Enums\TradingStyle;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
@@ -47,7 +48,7 @@ final class ScanMarketCommand extends Command
 
         if ($this->option('queue')) {
             ScanMarketJob::dispatch($symbols !== [] ? $symbols : null, $style->value);
-            $this->info('Queued the market scan on the market-data queue.');
+            $this->info('Queued the market scan on the market-scan queue.');
 
             return self::SUCCESS;
         }
@@ -123,11 +124,20 @@ final class ScanMarketCommand extends Command
             return new Collection;
         }
 
+        // Same selection as the scheduled ScanMarketJob: ordinary shares only and, unless symbols
+        // are named, only stocks whose prices are current.
+        $cutoff = $symbols === [] ? ScanMarketJob::staleCutoff() : null;
+
         return Stock::query()
             ->where('exchange_id', $exchange->id)
+            ->ordinaryShares()
             ->when($symbols === [], fn ($query) => $query->where('is_active', true))
             ->when($symbols !== [], fn ($query) => $query->whereIn('symbol', $symbols))
             ->whereHas('priceBars')
+            ->when($cutoff !== null, fn ($query) => $query->whereHas(
+                'priceBars',
+                fn ($bars) => $bars->where('timeframe', Timeframe::D1->value)->where('bar_time', '>=', $cutoff),
+            ))
             ->orderBy('symbol')
             ->get();
     }

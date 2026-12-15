@@ -106,6 +106,82 @@ final readonly class PythonEngineClient implements AnalysisEngine
         return $this->consume($response, $onEvent);
     }
 
+    public function pulse(array $request): array
+    {
+        return $this->signedPost('/v1/pulse', $request);
+    }
+
+    public function strategies(array $request): array
+    {
+        return $this->signedPost('/v1/strategies', $request);
+    }
+
+    public function alphaPortfolio(array $request): array
+    {
+        return $this->signedPost('/v1/alpha-portfolio', $request);
+    }
+
+    public function quickTrendTrades(array $request): array
+    {
+        return $this->signedPost('/v1/quick-trend/trades', $request);
+    }
+
+    public function quickTrendSummary(array $request): array
+    {
+        return $this->signedPost('/v1/quick-trend/summary', $request);
+    }
+
+    public function stockProfile(array $request): array
+    {
+        return $this->signedPost('/v1/stock-profile', $request);
+    }
+
+    public function stats(array $request): array
+    {
+        return $this->signedPost('/v1/stats', $request);
+    }
+
+    public function portfolioRisk(array $request): array
+    {
+        return $this->signedPost('/v1/portfolio-risk', $request);
+    }
+
+    /**
+     * One synchronous signed JSON call. CPU-only on the engine side, but a whole-market request
+     * takes seconds, so the timeout is longer than a plain request's.
+     *
+     * @param  array<string, mixed>  $request
+     * @return array<string, mixed>
+     */
+    private function signedPost(string $path, array $request): array
+    {
+        if ($this->signer === null) {
+            throw new EngineRequestFailed('ENGINE_NOT_CONFIGURED', 'ENGINE_HMAC_SECRET is not set.');
+        }
+
+        $body = json_encode($request, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+
+        try {
+            $response = $this->request()
+                ->timeout(max($this->requestTimeout, 180))
+                ->withHeaders($this->signer->headers($body))
+                ->withBody($body, 'application/json')
+                ->post($path);
+        } catch (ConnectionException $e) {
+            throw new EngineUnavailable("Cannot reach the analysis engine at {$this->baseUrl}.", previous: $e);
+        }
+
+        if ($response->failed()) {
+            throw new EngineRequestFailed(
+                $this->errorCode($response),
+                $this->errorMessage($response),
+                $response->status(),
+            );
+        }
+
+        return $this->jsonObject($response);
+    }
+
     /**
      * Drain the NDJSON stream, forwarding every event and keeping the result.
      *

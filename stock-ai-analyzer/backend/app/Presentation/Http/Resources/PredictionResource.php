@@ -18,7 +18,9 @@ final class PredictionResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'source' => $this->source->value,
             'analysis_id' => $this->analysis_id,
+            'market_scan_id' => $this->market_scan_id,
             'kind' => $this->kind->value,
             'scenario' => $this->scenario->value,
             'direction' => $this->direction->value,

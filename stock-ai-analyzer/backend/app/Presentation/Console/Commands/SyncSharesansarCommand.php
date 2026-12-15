@@ -14,10 +14,11 @@ use Illuminate\Database\Eloquent\Collection;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 /**
- * Imports from sharesansar: the instruments merolagani does not chart, and turnover.
+ * Imports from sharesansar: ordinary shares merolagani has no bars for, and turnover.
  *
- * `--missing` is the usual use — the securities with no bars at all, which is where sharesansar
- * has something merolagani does not. Naming symbols explicitly works too, but a symbol already
+ * Only ordinary shares are read — debentures, bonds, mutual funds and promoter shares are skipped,
+ * even when named. `--missing` is the usual use — the shares with no bars at all, which is where
+ * sharesansar has something merolagani does not. Naming symbols explicitly works too, but a symbol already
  * holding adjusted merolagani bars is refused unless `--force` is given, because the two sources
  * are on different price scales.
  */
@@ -27,7 +28,7 @@ final class SyncSharesansarCommand extends Command
     /** @var string */
     protected $signature = 'market:sync-sharesansar
         {symbol?* : Symbols to sync}
-        {--missing : Every NEPSE stock that has no bars at all}
+        {--missing : Every NEPSE ordinary share that has no bars at all}
         {--backfill : Ask for the whole history rather than recent days}
         {--force : Import even over adjusted merolagani bars (mixes price scales)}
         {--limit=0 : Stop after this many symbols; 0 means no limit}';
@@ -50,6 +51,7 @@ final class SyncSharesansarCommand extends Command
         }
 
         $stocks = $this->stocks($symbols, (bool) $this->option('missing'), (int) $this->option('limit'));
+        $this->reportSkipped($symbols, $stocks);
 
         if ($stocks->isEmpty()) {
             $this->info('Nothing to do: no matching stocks.');
@@ -124,6 +126,7 @@ final class SyncSharesansarCommand extends Command
 
         return Stock::query()
             ->where('exchange_id', $exchange->id)
+            ->ordinaryShares()
             ->when($symbols !== [], fn ($query) => $query->whereIn('symbol', $symbols))
             ->when($missingOnly, fn ($query) => $query->whereDoesntHave(
                 'priceBars',
@@ -132,5 +135,20 @@ final class SyncSharesansarCommand extends Command
             ->when($limit > 0, fn ($query) => $query->limit($limit))
             ->orderBy('symbol')
             ->get();
+    }
+
+    /**
+     * Names the requested symbols that were left out because they are unknown or not ordinary shares.
+     *
+     * @param  list<string>  $symbols
+     * @param  Collection<int, Stock>  $stocks
+     */
+    private function reportSkipped(array $symbols, Collection $stocks): void
+    {
+        $skipped = array_values(array_diff($symbols, $stocks->pluck('symbol')->all()));
+
+        if ($skipped !== []) {
+            $this->warn('Skipped (unknown, or not an ordinary share): '.implode(', ', $skipped));
+        }
     }
 }

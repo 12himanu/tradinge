@@ -3,10 +3,19 @@
 declare(strict_types=1);
 
 use App\Domain\Chart\Exceptions\ChartImageRejected;
+use App\Presentation\Console\Commands\BuildBrokerSignalsCommand;
+use App\Presentation\Console\Commands\BuildMarketPulseCommand;
+use App\Presentation\Console\Commands\BuildStrategyReportCommand;
+use App\Presentation\Console\Commands\EvaluateAlertsCommand;
+use App\Presentation\Console\Commands\ImportFloorsheetCommand;
 use App\Presentation\Console\Commands\ImportMerolaganiSymbolsCommand;
+use App\Presentation\Console\Commands\ImportNewsCommand;
+use App\Presentation\Console\Commands\ReviewQuickTrendCommand;
+use App\Presentation\Console\Commands\RunAlphaReviewCommand;
 use App\Presentation\Console\Commands\ScanMarketCommand;
 use App\Presentation\Console\Commands\SyncMerolaganiCommand;
 use App\Presentation\Console\Commands\SyncSharesansarCommand;
+use App\Presentation\Console\Commands\TrackScanBuysCommand;
 use App\Presentation\Http\ApiError;
 use App\Presentation\Http\Middleware\AssignRequestId;
 use Illuminate\Auth\AuthenticationException;
@@ -28,6 +37,15 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withCommands([
         ImportMerolaganiSymbolsCommand::class,
         ScanMarketCommand::class,
+        TrackScanBuysCommand::class,
+        BuildMarketPulseCommand::class,
+        EvaluateAlertsCommand::class,
+        BuildBrokerSignalsCommand::class,
+        ImportFloorsheetCommand::class,
+        ImportNewsCommand::class,
+        BuildStrategyReportCommand::class,
+        RunAlphaReviewCommand::class,
+        ReviewQuickTrendCommand::class,
         SyncMerolaganiCommand::class,
         SyncSharesansarCommand::class,
     ])

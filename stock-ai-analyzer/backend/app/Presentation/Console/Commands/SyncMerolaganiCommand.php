@@ -49,17 +49,18 @@ final class SyncMerolaganiCommand extends Command
                 backfill: $backfill,
                 spacingSeconds: (int) $this->option('spacing'),
             );
-            $this->info('Queued the merolagani sync on the market-data queue.');
+            $this->info('Queued the merolagani sync on the market-sync queue.');
 
             return self::SUCCESS;
         }
 
         $stocks = $this->stocks($symbols);
+        $this->reportSkipped($symbols, $stocks);
 
         if ($stocks->isEmpty()) {
             $this->error($symbols === []
                 ? 'No active NEPSE stocks found. Run `php artisan db:seed --class=StockSeeder` first.'
-                : 'None of those symbols are NEPSE stocks: '.implode(', ', $symbols));
+                : 'None of those symbols are NEPSE ordinary shares: '.implode(', ', $symbols));
 
             return self::FAILURE;
         }
@@ -127,9 +128,25 @@ final class SyncMerolaganiCommand extends Command
 
         return Stock::query()
             ->where('exchange_id', $exchange->id)
+            ->syncedFromMerolagani()
             ->when($symbols === [], fn ($query) => $query->where('is_active', true))
             ->when($symbols !== [], fn ($query) => $query->whereIn('symbol', $symbols))
             ->orderBy('symbol')
             ->get();
+    }
+
+    /**
+     * Names the requested symbols that were left out because they are unknown or not ordinary shares.
+     *
+     * @param  list<string>  $symbols
+     * @param  Collection<int, Stock>  $stocks
+     */
+    private function reportSkipped(array $symbols, Collection $stocks): void
+    {
+        $skipped = array_values(array_diff($symbols, $stocks->pluck('symbol')->all()));
+
+        if ($skipped !== []) {
+            $this->warn('Skipped (unknown, or not an ordinary share or the index): '.implode(', ', $skipped));
+        }
     }
 }

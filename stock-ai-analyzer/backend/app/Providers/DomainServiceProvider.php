@@ -13,6 +13,7 @@ use App\Infrastructure\AI\NdjsonStreamReader;
 use App\Infrastructure\AI\PythonEngineClient;
 use App\Infrastructure\MarketData\CsvPriceImporter;
 use App\Infrastructure\MarketData\Merolagani\MerolaganiClient;
+use App\Infrastructure\MarketData\Merolagani\MerolaganiFloorsheetClient;
 use App\Infrastructure\MarketData\Sharesansar\SharesansarClient;
 use App\Infrastructure\Storage\ChartStorage;
 use Carbon\CarbonImmutable;
@@ -74,6 +75,17 @@ class DomainServiceProvider extends ServiceProvider
             retries: (int) config('stock_ai.market_data.merolagani.retries'),
             retryDelayMs: (int) config('stock_ai.market_data.merolagani.retry_delay_ms'),
             userAgent: (string) config('stock_ai.market_data.merolagani.user_agent'),
+        ));
+
+        $this->app->bind(MerolaganiFloorsheetClient::class, fn (Application $app): MerolaganiFloorsheetClient => new MerolaganiFloorsheetClient(
+            http: $app->make(HttpFactory::class),
+            baseUrl: (string) config('stock_ai.market_data.merolagani.url'),
+            timeout: (int) config('stock_ai.market_data.merolagani.timeout'),
+            connectTimeout: (int) config('stock_ai.market_data.merolagani.connect_timeout'),
+            retries: (int) config('stock_ai.market_data.merolagani.retries'),
+            retryDelayMs: (int) config('stock_ai.market_data.merolagani.retry_delay_ms'),
+            userAgent: (string) config('stock_ai.market_data.merolagani.user_agent'),
+            spacingMs: (int) config('stock_ai.market_data.merolagani.floorsheet_spacing_ms'),
         ));
 
         $this->app->bind(SharesansarClient::class, fn (Application $app): SharesansarClient => new SharesansarClient(

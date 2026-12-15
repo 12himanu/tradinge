@@ -6,7 +6,9 @@ namespace App\Presentation\Http\Controllers\Api\V1;
 
 use App\Application\Services\Stats\CalibrationService;
 use App\Application\Services\Stats\JournalAnalyticsService;
+use App\Application\Services\Stats\OddsDrift;
 use App\Application\Services\Stats\PerformanceStatsService;
+use App\Application\Services\Stats\PortfolioHeat;
 use App\Domain\Identity\Models\User;
 use App\Domain\Prediction\Models\Prediction;
 use Illuminate\Http\JsonResponse;
@@ -31,6 +33,7 @@ final class StatsController
                 $user,
                 $request->string('group_by')->toString() ?: 'overall',
                 [
+                    'source' => $request->string('source')->value() ?: null,
                     'engine_version' => $request->string('engine_version')->value() ?: null,
                     'style' => $request->string('style')->value() ?: null,
                     'tier' => $request->string('tier')->value() ?: null,
@@ -74,5 +77,30 @@ final class StatsController
         $user = $request->user();
 
         return new JsonResponse(['data' => $analytics->build($user)]);
+    }
+
+    /**
+     * Portfolio heat (P7-15): open risk across journal positions. `add_risk` (in the account's
+     * currency) previews the heat after a trade being considered.
+     */
+    public function heat(Request $request, PortfolioHeat $heat): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $validated = $request->validate(['add_risk' => ['nullable', 'numeric', 'min:0', 'max:1000000000']]);
+        $addRisk = is_numeric($validated['add_risk'] ?? null) ? (float) $validated['add_risk'] : 0.0;
+
+        return new JsonResponse(['data' => $heat->build($user, $addRisk)]);
+    }
+
+    /**
+     * The scanner's resolved BUYs against the backtest odds their plans were shown.
+     */
+    public function oddsDrift(Request $request, OddsDrift $drift): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return new JsonResponse(['data' => $drift->build($user)]);
     }
 }

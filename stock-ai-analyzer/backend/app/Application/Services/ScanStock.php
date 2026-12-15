@@ -30,7 +30,8 @@ use Illuminate\Support\Str;
  * across the whole market.
  *
  * What is deliberately dropped on the way out: the engine's `predictions`. Those belong to an
- * analysis the user asked for, because they become the track record. A scan is a reading.
+ * analysis the user asked for. A scan's track record is its BUYs alone: `TrackScanBuy` files each
+ * one from the plan the stock page shows (P7-47), so the record measures what the user was told.
  */
 final readonly class ScanStock
 {
@@ -50,6 +51,9 @@ final readonly class ScanStock
         private AnalysisEngine $engine,
         private FeeScheduleResolver $fees,
         private SignalClassifier $classifier,
+        private TrackScanBuy $track,
+        private HistoricalContextBuilder $history,
+        private MarketContextBuilder $market,
     ) {}
 
     public function __invoke(Stock $stock, TradingStyle $style, ?User $user = null): MarketScan
@@ -83,7 +87,10 @@ final readonly class ScanStock
             ]);
         }
 
-        return $this->record($stock, $style, $bars, $this->attributes($result));
+        $scan = $this->record($stock, $style, $bars, $this->attributes($result));
+        ($this->track)($scan);
+
+        return $scan;
     }
 
     /**
@@ -129,6 +136,7 @@ final readonly class ScanStock
             // the whole content of the forecast page, and it costs nothing to keep here: the
             // engine measured it on the same history it already walked for the base rates.
             'outlook' => $this->listValue($result, 'outlook'),
+            'market_context' => is_array($result['market_context'] ?? null) ? $result['market_context'] : null,
             'levels' => $this->listValue($result, 'levels'),
             'plans' => $plans,
             'factors' => $this->listValue($score, 'factors'),
@@ -184,6 +192,8 @@ final readonly class ScanStock
             // Scans are not analyses; the id is for tracing this call, not a row anywhere.
             'analysis_id' => (string) Str::ulid(),
             'correlation_id' => 'scan:'.$stock->symbol,
+            // A bulk screen needs the numbers and the decision, not minutes of LLM prose per stock.
+            'narrative' => false,
             'exchange' => $exchange->code ?? 'NEPSE',
             'symbol' => $stock->symbol,
             'timeframe' => Timeframe::D1->value,
@@ -204,7 +214,9 @@ final readonly class ScanStock
             'user_thesis' => null,
             'symbol_universe' => [],
             'force_tier' => null,
-            'historical_context' => [],
+            'historical_context' => $this->history->forUser($user),
+            // The index and the stock's sector on the stock's last session (P7-09, P7-10).
+            'market_context' => $this->market->forStock($stock, $bars->last()?->bar_time),
         ];
     }
 

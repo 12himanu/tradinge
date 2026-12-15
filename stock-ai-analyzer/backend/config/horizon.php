@@ -228,9 +228,35 @@ return [
             'nice' => 0,
         ],
 
-        // Daily market-data sync (one job per symbol). Off the other queues because a full
-        // backfill is a long line of network calls that must not delay an analysis or an
-        // evaluation. One process, so merolagani sees one request at a time.
+        // Keep sync and scan capacity independent. One sync worker keeps provider requests serial;
+        // one scan worker avoids multiplying load on the analysis engine.
+        'supervisor-market-sync' => [
+            'connection' => 'redis',
+            'queue' => ['market-sync'],
+            'balance' => false,
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 256,
+            'tries' => 3,
+            'timeout' => 300,
+            'nice' => 5,
+        ],
+
+        'supervisor-market-scan' => [
+            'connection' => 'redis',
+            'queue' => ['market-scan'],
+            'balance' => false,
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 256,
+            'tries' => 3,
+            'timeout' => 900,
+            'nice' => 5,
+        ],
+
+        // Drain jobs enqueued before the sync/scan queue split. Remove after market-data is empty.
         'supervisor-market-data' => [
             'connection' => 'redis',
             'queue' => ['market-data'],

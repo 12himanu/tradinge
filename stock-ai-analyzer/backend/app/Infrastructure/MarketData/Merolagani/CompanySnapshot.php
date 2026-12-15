@@ -30,6 +30,9 @@ final readonly class CompanySnapshot
      * Page label => metadata key. Matched on the label's ending, because a label rendered next to a
      * nested table (`% Bonus`, `30-Day Avg Volume`) picks up that table's text in front of it.
      */
+    /** The rendered page is re-read after this long: book value moves with each quarterly report. */
+    public const int PAGE_MAX_AGE_DAYS = 30;
+
     private const array PAGE_FIELDS = [
         'Shares Outstanding' => 'shares_outstanding',
         'Book Value' => 'book_value',
@@ -86,6 +89,9 @@ final readonly class CompanySnapshot
                 $values[$key] = self::number(self::cell($labels, $label));
             }
             $sector = self::text(self::cell($labels, 'Sector'));
+            if ($labels !== []) {
+                $values['page_fetched_at'] = $fetchedAt->toIso8601ZuluString();
+            }
         }
 
         return new self(
@@ -98,14 +104,45 @@ final readonly class CompanySnapshot
     /**
      * Merged into `stocks.metadata` under its own key, so nothing else stored there is disturbed.
      *
+     * The page's figures (book value, shares outstanding...) are kept from the previous snapshot
+     * when this one was built without the page, which is most days: the page is read once a month.
+     *
      * @param  array<string, mixed>  $metadata
      * @return array<string, mixed>
      */
     public function mergeInto(array $metadata): array
     {
-        $metadata['merolagani'] = $this->values;
+        $previous = is_array($metadata['merolagani'] ?? null) ? $metadata['merolagani'] : [];
+        $values = $this->values;
+
+        if (! array_key_exists('page_fetched_at', $values)) {
+            foreach ([...array_values(self::PAGE_FIELDS), 'page_fetched_at'] as $key) {
+                if (array_key_exists($key, $previous)) {
+                    $values[$key] = $previous[$key];
+                }
+            }
+        }
+
+        $metadata['merolagani'] = $values;
 
         return $metadata;
+    }
+
+    /**
+     * Whether the rendered page should be fetched for a stock with this metadata: never read, or
+     * read more than PAGE_MAX_AGE_DAYS ago.
+     *
+     * @param  array<string, mixed>  $metadata
+     */
+    public static function pageIsStale(array $metadata, CarbonImmutable $now): bool
+    {
+        $fetched = $metadata['merolagani']['page_fetched_at'] ?? null;
+
+        if (! is_string($fetched)) {
+            return true;
+        }
+
+        return CarbonImmutable::parse($fetched)->lt($now->subDays(self::PAGE_MAX_AGE_DAYS));
     }
 
     /**

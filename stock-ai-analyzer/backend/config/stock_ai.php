@@ -66,6 +66,8 @@ return [
             'retries' => (int) env('MEROLAGANI_RETRIES', 3),
             'retry_delay_ms' => (int) env('MEROLAGANI_RETRY_DELAY_MS', 1000),
             'user_agent' => env('MEROLAGANI_USER_AGENT', 'stock-ai-analyzer/1.0 (local, personal use)'),
+            // Floorsheet.aspx (P8-20): milliseconds between page requests. A day is 80-175 pages.
+            'floorsheet_spacing_ms' => (int) env('MEROLAGANI_FLOORSHEET_SPACING_MS', 2000),
         ],
 
         // Sharesansar fills what merolagani cannot: instruments it does not chart, and turnover.

@@ -24,7 +24,7 @@ final class ScanStockJob implements ShouldQueue
 
     public int $tries = 3;
 
-    public int $timeout = 120;
+    public int $timeout = 900;
 
     /** @return list<int> */
     public function backoff(): array
@@ -36,7 +36,7 @@ final class ScanStockJob implements ShouldQueue
         public readonly int $stockId,
         public readonly string $style = 'swing',
     ) {
-        $this->onQueue('market-data');
+        $this->onQueue('market-scan');
     }
 
     public function handle(ScanStock $scan): void

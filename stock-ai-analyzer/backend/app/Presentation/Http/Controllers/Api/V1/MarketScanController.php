@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Presentation\Http\Controllers\Api\V1;
 
+use App\Application\Jobs\ScanMarketJob;
+use App\Domain\Market\Enums\InstrumentType;
 use App\Domain\Market\Models\MarketScan;
 use App\Domain\Market\Models\Stock;
 use App\Presentation\Http\ApiError;
 use App\Presentation\Http\Requests\MarketScanRequest;
 use App\Presentation\Http\Resources\MarketScanResource;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -56,6 +59,7 @@ final class MarketScanController
         return MarketScanResource::collection($scans)->additional([
             'meta' => [
                 'scanned_on' => $session ?? (is_string($latest) ? $latest : null),
+                'last_scanned_at' => $this->lastScannedAt(),
                 'session_only' => $session !== null,
                 'summary' => $this->summary($session),
                 // Said once, here, so no client has to infer it: the score is a ranking.
@@ -75,8 +79,14 @@ final class MarketScanController
     {
         $perGroup = min(max($request->perPage(), 1), self::MAX_PER_GROUP);
         $groups = [];
+        $counts = [];
 
         foreach (self::HOTLIST_DECISIONS as $decision) {
+            // The full size of each group, not just the rows sent: "5 of 23" reads differently.
+            $total = MarketScan::query();
+            $this->scopeToReading($total, null);
+            $counts[$decision] = $total->whereNull('error_code')->where('decision', $decision)->count();
+
             $query = MarketScan::query()->with('stock:id,symbol,name,sector');
             $this->scopeToReading($query, null);
 
@@ -96,8 +106,10 @@ final class MarketScanController
             'data' => $groups,
             'meta' => [
                 'scanned_on' => MarketScan::query()->max('scanned_on'),
+                'last_scanned_at' => $this->lastScannedAt(),
                 'summary' => $this->summary(null),
                 'per_group' => $perGroup,
+                'counts' => $counts,
                 'score_note' => self::SCORE_NOTE,
             ],
         ]);
@@ -159,6 +171,13 @@ final class MarketScanController
         };
     }
 
+    private function lastScannedAt(): ?string
+    {
+        $latest = MarketScan::query()->max('updated_at');
+
+        return is_string($latest) ? CarbonImmutable::parse($latest)->toIso8601ZuluString() : null;
+    }
+
     /**
      * Narrows to one reading per stock.
      *
@@ -184,6 +203,18 @@ final class MarketScanController
                 ->orderBy('stock_id')
                 ->orderByDesc('scanned_on');
         });
+
+        // Each stock's latest reading, but only for ordinary shares, and not readings left behind
+        // by a stock that stopped trading months ago: those are history, not today's market.
+        $query->whereHas('stock', fn (Builder $stock) => $stock->where('instrument_type', InstrumentType::Equity->value));
+        $latest = MarketScan::query()->max('scanned_on');
+        if (is_string($latest)) {
+            $query->where(
+                'scanned_on',
+                '>=',
+                CarbonImmutable::parse($latest)->subDays(ScanMarketJob::STALE_AFTER_DAYS)->toDateString(),
+            );
+        }
     }
 
     /**

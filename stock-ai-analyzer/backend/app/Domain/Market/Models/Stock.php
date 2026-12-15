@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\StockFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,8 @@ use stdClass;
  * @property string $symbol
  * @property string $name
  * @property string|null $sector
+ * @property InstrumentType $instrument_type
+ * @property bool $is_active
  * @property array<string, mixed> $metadata
  * @property-read Exchange|null $exchange
  */
@@ -49,6 +52,30 @@ class Stock extends Model
     protected function symbol(): Attribute
     {
         return Attribute::make(set: static fn (string $value): string => Str::upper(trim($value)));
+    }
+
+    /**
+     * Ordinary shares only: what the market syncs and the scanner work on. Debentures, bonds,
+     * mutual funds, promoter shares and indices are kept in the table but never fetched or scanned.
+     *
+     * @param  Builder<Stock>  $query
+     * @return Builder<Stock>
+     */
+    public function scopeOrdinaryShares(Builder $query): Builder
+    {
+        return $query->where('instrument_type', InstrumentType::Equity->value);
+    }
+
+    /**
+     * What the merolagani sync fetches: the ordinary shares plus the NEPSE index, whose trend sizes
+     * quick-trend signals (P7-13c). The index is synced but never scanned or ranked.
+     *
+     * @param  Builder<Stock>  $query
+     * @return Builder<Stock>
+     */
+    public function scopeSyncedFromMerolagani(Builder $query): Builder
+    {
+        return $query->whereIn('instrument_type', [InstrumentType::Equity->value, InstrumentType::Index->value]);
     }
 
     /** @return BelongsTo<Exchange, $this> */

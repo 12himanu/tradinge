@@ -98,6 +98,8 @@ final readonly class EngineResultMapper
             // report because it is a statement about this chart, and it is the only forward-looking
             // number in the payload that was measured rather than judged.
             'outlook' => $result['outlook'] ?? [],
+            // Liquidity, strength against NEPSE and the sector's rank (P7-09..P7-11).
+            'market_context' => is_array($result['market_context'] ?? null) ? $result['market_context'] : null,
             'scenarios' => $result['scenarios'] ?? [],
             'trade_plans' => $result['trade_plans'] ?? [],
             'smc' => $result['smc'] ?? null,

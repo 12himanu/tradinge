@@ -41,7 +41,7 @@ final class SyncMerolaganiStockJob implements ShouldQueue
         public readonly int $stockId,
         public readonly bool $backfill = false,
     ) {
-        $this->onQueue('market-data');
+        $this->onQueue('market-sync');
     }
 
     public function handle(SyncMerolaganiStock $sync): void

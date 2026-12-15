@@ -7,6 +7,7 @@ namespace App\Application\Services\Stats;
 use App\Domain\Identity\Models\User;
 use App\Domain\Prediction\Enums\OutcomeResult;
 use App\Domain\Prediction\Enums\PredictionKind;
+use App\Domain\Prediction\Enums\PredictionSource;
 use App\Domain\Prediction\Models\CalibrationSnapshot;
 use App\Domain\Shared\Enums\TradingStyle;
 use Illuminate\Support\Facades\DB;
@@ -190,6 +191,9 @@ final readonly class CalibrationService
             ->leftJoin('analyses', 'analyses.id', '=', 'predictions.analysis_id')
             ->where('predictions.user_id', $user->id)
             ->where('predictions.kind', PredictionKind::TradeSetup->value)
+            // Scanner picks are BUYs only, a sample the score curve was not built on: calibrating
+            // every analysis against them would skew it towards high scores (P7-47).
+            ->where('predictions.source', PredictionSource::Analysis->value)
             ->whereNotNull('predictions.setup_score')
             ->whereIn(
                 'outcomes.result',

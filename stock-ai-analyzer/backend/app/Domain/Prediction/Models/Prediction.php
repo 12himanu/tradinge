@@ -7,8 +7,10 @@ namespace App\Domain\Prediction\Models;
 use App\Domain\Analysis\Models\Analysis;
 use App\Domain\Identity\Models\User;
 use App\Domain\Journal\Models\TradeJournalEntry;
+use App\Domain\Market\Models\MarketScan;
 use App\Domain\Market\Models\Stock;
 use App\Domain\Prediction\Enums\PredictionKind;
+use App\Domain\Prediction\Enums\PredictionSource;
 use App\Domain\Prediction\Enums\PredictionStatus;
 use App\Domain\Prediction\Enums\Scenario;
 use App\Domain\Prediction\Enums\TradeDirection;
@@ -26,10 +28,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * A machine-checkable statement from an analysis, scored against real bars by the outcome evaluator.
+ * A machine-checkable statement from an analysis or a scanner BUY, scored against real bars by the
+ * outcome evaluator.
  *
  * @property string $id
- * @property string $analysis_id
+ * @property PredictionSource $source
+ * @property string|null $analysis_id
+ * @property int|null $market_scan_id
  * @property int $user_id
  * @property int|null $stock_id
  * @property PredictionKind $kind
@@ -55,12 +60,13 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable|null $resolved_at
  * @property string $engine_version
  * @property-read Analysis|null $analysis
+ * @property-read MarketScan|null $marketScan
  * @property-read Outcome|null $outcome
  * @property-read Stock|null $stock
  * @property CarbonImmutable|null $created_at
  */
 #[Fillable([
-    'analysis_id', 'user_id', 'stock_id', 'kind', 'scenario', 'direction', 'timeframe', 'trigger_type',
+    'source', 'analysis_id', 'market_scan_id', 'user_id', 'stock_id', 'kind', 'scenario', 'direction', 'timeframe', 'trigger_type',
     'trigger_price', 'entry_price', 'stop_price', 'target_price_1', 'target_price_2', 'invalidation_price',
     'reference_price', 'as_of', 'horizon_bars', 'expires_at', 'setup_score', 'probability', 'risk_reward',
     'status', 'activated_at', 'resolved_at', 'engine_version',
@@ -71,12 +77,16 @@ class Prediction extends Model
     /** @use HasFactory<PredictionFactory> */
     use HasFactory, HasUlids;
 
+    /** Matches the column default, so a new model reads its source before it is ever saved. */
+    protected $attributes = ['source' => 'analysis'];
+
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
+            'source' => PredictionSource::class,
             'kind' => PredictionKind::class,
             'scenario' => Scenario::class,
             'direction' => TradeDirection::class,
@@ -105,6 +115,12 @@ class Prediction extends Model
     public function analysis(): BelongsTo
     {
         return $this->belongsTo(Analysis::class);
+    }
+
+    /** @return BelongsTo<MarketScan, $this> */
+    public function marketScan(): BelongsTo
+    {
+        return $this->belongsTo(MarketScan::class);
     }
 
     /** @return BelongsTo<User, $this> */

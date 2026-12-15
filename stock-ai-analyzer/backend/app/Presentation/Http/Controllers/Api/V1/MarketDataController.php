@@ -43,7 +43,7 @@ final class MarketDataController
             );
         }
 
-        SyncMerolaganiPricesJob::dispatch(
+        SyncMerolaganiPricesJob::dispatchSync(
             spacingSeconds: (int) config('stock_ai.market_data.merolagani.spacing_seconds'),
         );
 
@@ -57,7 +57,7 @@ final class MarketDataController
      */
     public function scan(MarketDataStatus $status): JsonResponse
     {
-        ScanMarketJob::dispatch();
+        ScanMarketJob::dispatchSync();
 
         return new JsonResponse(['data' => $status->snapshot()], 202);
     }

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Application\Jobs\ScanMarketJob;
 use App\Application\Services\ScanStock;
 use App\Domain\Analysis\Contracts\AnalysisEngine;
 use App\Domain\Analysis\Exceptions\EngineRequestFailed;
@@ -9,6 +10,7 @@ use App\Domain\Analysis\Exceptions\EngineUnavailable;
 use App\Domain\Analysis\Models\Analysis;
 use App\Domain\Analysis\ValueObjects\EngineHealth;
 use App\Domain\Identity\Models\User;
+use App\Domain\Market\Enums\InstrumentType;
 use App\Domain\Market\Enums\PriceSource;
 use App\Domain\Market\Models\Exchange;
 use App\Domain\Market\Models\MarketScan;
@@ -18,6 +20,8 @@ use App\Domain\Prediction\Models\Prediction;
 use App\Domain\Shared\Enums\Timeframe;
 use App\Domain\Shared\Enums\TradingStyle;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 
 /**
  * An engine stand-in: returns a fixed result, or throws, and records what it was asked.
@@ -41,6 +45,46 @@ final class FakeEngine implements AnalysisEngine
     }
 
     public function models(): array
+    {
+        return [];
+    }
+
+    public function pulse(array $request): array
+    {
+        return [];
+    }
+
+    public function quickTrendTrades(array $request): array
+    {
+        return ['trades' => []];
+    }
+
+    public function quickTrendSummary(array $request): array
+    {
+        return [];
+    }
+
+    public function portfolioRisk(array $request): array
+    {
+        return [];
+    }
+
+    public function stats(array $request): array
+    {
+        return [];
+    }
+
+    public function stockProfile(array $request): array
+    {
+        return [];
+    }
+
+    public function strategies(array $request): array
+    {
+        return [];
+    }
+
+    public function alphaPortfolio(array $request): array
     {
         return [];
     }
@@ -96,12 +140,14 @@ function engineScanResult(array $overrides = []): array
         'outlook' => [
             [
                 'bars' => 1, 'label' => 'next trading day', 'sample' => 1240, 'up_rate' => 0.512,
+                'down_rate' => 0.478, 'flat_rate' => 0.01,
                 'median_move_pct' => 0.04, 'typical_move_pct' => 1.11, 'low_move_pct' => -2.4,
                 'high_move_pct' => 2.6, 'band_low' => 252.8, 'band_high' => 265.7,
                 'reference_price' => 259.0, 'base_rates' => [],
             ],
             [
                 'bars' => 5, 'label' => 'next week', 'sample' => 1236, 'up_rate' => 0.534,
+                'down_rate' => 0.452, 'flat_rate' => 0.014,
                 'median_move_pct' => 0.21, 'typical_move_pct' => 2.62, 'low_move_pct' => -5.1,
                 'high_move_pct' => 6.0, 'band_low' => 245.8, 'band_high' => 274.5,
                 'reference_price' => 259.0, 'base_rates' => [],
@@ -281,7 +327,9 @@ it('builds the engine request from the owner settings', function () {
         'risk_pct' => 2.0,
         'max_position_pct' => 30.0,
         'lot_size' => 10,
-    ]);
+    ])
+        // A bulk scan never waits minutes on the LLM for prose it does not use.
+        ->and($engine->requests[0]['narrative'])->toBeFalse();
 });
 
 // ------------------------------------------------------------------------------------- the API
@@ -306,8 +354,25 @@ it('lists the latest session ranked by score', function () {
         ->assertJsonPath('data.0.stock.symbol', 'PCBL')
         ->assertJsonPath('data.1.stock.symbol', 'NABIL')
         ->assertJsonPath('meta.scanned_on', '2026-09-18')
+        ->assertJsonPath(
+            'meta.last_scanned_at',
+            CarbonImmutable::parse(MarketScan::query()->max('updated_at'))->toIso8601ZuluString(),
+        )
         ->assertJsonPath('meta.summary.scanned', 2)
         ->assertJsonPath('meta.summary.bullish', 2);
+});
+
+it('reports when the latest scan reading was saved in the hotlist', function () {
+    fakeEngine(engineScanResult());
+    app(ScanStock::class)(scanStock(scanExchange()), TradingStyle::Swing);
+
+    $response = $this->actingAs(User::factory()->create())->getJson('/api/v1/market-scan/hotlist');
+
+    $response->assertOk()
+        ->assertJsonPath(
+            'meta.last_scanned_at',
+            CarbonImmutable::parse(MarketScan::query()->max('updated_at'))->toIso8601ZuluString(),
+        );
 });
 
 it('never puts a probability on a setup score', function () {
@@ -364,6 +429,12 @@ it('keeps the list light and the detail complete', function () {
     $list = $this->actingAs($user)->getJson('/api/v1/market-scan')->json('data.0');
     expect($list)->not->toHaveKey('base_rates')
         ->and($list)->not->toHaveKey('outlook')
+        ->and($list['next_day_history'])->toBe([
+            'sample' => 1240,
+            'up_rate' => 0.512,
+            'down_rate' => 0.478,
+            'flat_rate' => 0.01,
+        ])
         ->and($list)->toHaveKey('top_signals');
 
     $detail = $this->actingAs($user)->getJson("/api/v1/market-scan/{$stock->id}")->json('data');
@@ -422,4 +493,88 @@ it('says so plainly when a stock has never been scanned', function () {
         ->getJson("/api/v1/market-scan/{$stock->id}")
         ->assertNotFound()
         ->assertJsonPath('error.code', 'NOT_SCANNED');
+});
+
+it('leaves stocks with months-old bars, and non-shares, out of a scheduled scan', function () {
+    Bus::fake();
+    $exchange = scanExchange();
+    $current = scanStock($exchange, 'PCBL', 80);
+    $stale = scanStock($exchange, 'OLDCO', 80);
+    PriceBar::query()->where('stock_id', $stale->id)->update(['bar_time' => DB::raw("bar_time - interval '200 days'")]);
+    $fund = scanStock($exchange, 'NIBSF2', 80);
+    $fund->update(['instrument_type' => 'mutual_fund']);
+
+    (new ScanMarketJob)->handle();
+
+    Bus::assertBatched(fn ($batch): bool => $batch->jobs->count() === 1
+        && $batch->jobs->first()->stockId === $current->id);
+});
+
+it('still scans a stale stock when it is asked for by name', function () {
+    Bus::fake();
+    $exchange = scanExchange();
+    scanStock($exchange, 'PCBL', 80);
+    $stale = scanStock($exchange, 'OLDCO', 80);
+    PriceBar::query()->where('stock_id', $stale->id)->update(['bar_time' => DB::raw("bar_time - interval '200 days'")]);
+
+    (new ScanMarketJob(symbols: ['OLDCO']))->handle();
+
+    Bus::assertBatched(fn ($batch): bool => $batch->jobs->first()->stockId === $stale->id);
+});
+
+it('keeps debentures, funds and long-dead readings out of the hotlist', function () {
+    $exchange = scanExchange();
+    fakeEngine(engineScanResult());
+    app(ScanStock::class)(scanStock($exchange, 'PCBL'), TradingStyle::Swing);
+
+    $fund = scanStock($exchange, 'NIBSF2');
+    app(ScanStock::class)($fund, TradingStyle::Swing);
+    $fund->update(['instrument_type' => 'mutual_fund']);
+
+    fakeEngine(engineScanResult(['as_of' => '2025-01-10T00:00:00Z']));
+    $dead = scanStock($exchange, 'DEADCO');
+    PriceBar::query()->where('stock_id', $dead->id)->update(['bar_time' => DB::raw("bar_time - interval '600 days'")]);
+    app(ScanStock::class)($dead, TradingStyle::Swing);
+
+    $response = $this->actingAs(User::factory()->create())->getJson('/api/v1/market-scan');
+
+    expect(array_column(array_column($response->json('data'), 'stock'), 'symbol'))->toBe(['PCBL'])
+        ->and($response->json('meta.summary.scanned'))->toBe(1);
+});
+
+it('puts the market context on the request and keeps the engine reading of it', function () {
+    $exchange = scanExchange();
+    foreach (['H1', 'H2', 'H3'] as $symbol) {
+        scanStock($exchange, $symbol)->update(['sector' => 'Hydro Power']);
+    }
+    scanStock($exchange, 'NEPSE')->update(['instrument_type' => InstrumentType::Index]);
+    $stock = scanStock($exchange, 'H4');
+    $stock->update(['sector' => 'Hydro Power']);
+    $reading = ['turnover_median' => 100000.0, 'liquid' => false, 'rs_60_pct' => 12.5, 'notes' => ['Thin']];
+    $engine = fakeEngine(engineScanResult(['market_context' => $reading]));
+
+    $scan = app(ScanStock::class)($stock, TradingStyle::Swing);
+
+    $sent = $engine->requests[0]['market_context'];
+    expect($sent['sector']['name'])->toBe('Hydro Power')
+        ->and($sent['sector']['count'])->toBe(1)
+        ->and(end($sent['index_closes'])['date'])->toBe('2026-09-18')
+        ->and(MarketScan::query()->findOrFail($scan->id)->market_context)
+        ->toMatchArray(['liquid' => false, 'rs_60_pct' => 12.5]);
+});
+
+it('counts every share in a hotlist group, not just the rows it sends', function () {
+    $exchange = scanExchange();
+    fakeEngine(engineScanResult());
+    app(ScanStock::class)(scanStock($exchange, 'PCBL'), TradingStyle::Swing);
+    app(ScanStock::class)(scanStock($exchange, 'NABIL'), TradingStyle::Swing);
+
+    $response = $this->actingAs(User::factory()->create())
+        ->getJson('/api/v1/market-scan/hotlist?per_page=1')
+        ->assertOk();
+
+    $decision = MarketScan::query()->firstOrFail()->decision->value;
+    expect($response->json("data.{$decision}"))->toHaveCount(1)
+        ->and($response->json("meta.counts.{$decision}"))->toBe(2)
+        ->and(array_sum($response->json('meta.counts')))->toBe(2);
 });

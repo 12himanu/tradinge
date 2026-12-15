@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Application\Jobs\ScanMarketJob;
+use App\Application\Jobs\ScanStockJob;
 use App\Application\Jobs\SyncMerolaganiPricesJob;
+use App\Application\Jobs\SyncMerolaganiStockJob;
 use App\Domain\Identity\Models\User;
 use App\Domain\Market\Enums\PriceSource;
 use App\Domain\Market\Models\Exchange;
@@ -13,6 +15,7 @@ use App\Domain\Shared\Enums\Timeframe;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 
 /**
  * A row in `job_batches` shaped the way Laravel writes one.
@@ -95,6 +98,20 @@ it('reports a finished sync as no longer running', function () {
         ->assertJsonPath('data.sync.progress', 1);
 });
 
+it('keeps market sync and scans on separately supervised queues', function () {
+    expect((new SyncMerolaganiPricesJob)->queue)->toBe('market-sync')
+        ->and((new SyncMerolaganiStockJob(1))->queue)->toBe('market-sync')
+        ->and((new ScanMarketJob)->queue)->toBe('market-scan')
+        ->and((new ScanStockJob(1))->queue)->toBe('market-scan')
+        ->and((new ScanStockJob(1))->timeout)->toBe(900)
+        ->and(config('horizon.defaults.supervisor-market-sync.queue'))->toBe(['market-sync'])
+        ->and(config('horizon.defaults.supervisor-market-sync.maxProcesses'))->toBe(1)
+        ->and(config('horizon.defaults.supervisor-market-scan.queue'))->toBe(['market-scan'])
+        ->and(config('horizon.defaults.supervisor-market-scan.maxProcesses'))->toBe(1)
+        ->and(config('horizon.defaults.supervisor-market-scan.timeout'))->toBe(900)
+        ->and(config('horizon.defaults.supervisor-market-data.queue'))->toBe(['market-data']);
+});
+
 it('queues a sync', function () {
     Bus::fake();
 
@@ -102,7 +119,7 @@ it('queues a sync', function () {
         ->postJson('/api/v1/market-data/sync')
         ->assertStatus(202);
 
-    Bus::assertDispatched(SyncMerolaganiPricesJob::class);
+    Bus::assertDispatchedSync(SyncMerolaganiPricesJob::class);
 });
 
 it('refuses a second sync while one is running', function () {
@@ -115,7 +132,7 @@ it('refuses a second sync while one is running', function () {
         ->assertStatus(409)
         ->assertJsonPath('error.code', 'SYNC_IN_PROGRESS');
 
-    Bus::assertNotDispatched(SyncMerolaganiPricesJob::class);
+    Bus::assertNotDispatchedSync(SyncMerolaganiPricesJob::class);
 });
 
 it('queues a scan on its own, for when the bars are already current', function () {
@@ -125,7 +142,21 @@ it('queues a scan on its own, for when the bars are already current', function (
         ->postJson('/api/v1/market-data/scan')
         ->assertStatus(202);
 
-    Bus::assertDispatched(ScanMarketJob::class);
+    Bus::assertDispatchedSync(ScanMarketJob::class);
+});
+
+it('returns the scan batch status as running as soon as it is queued', function () {
+    controlStock('PCBL', 60);
+    controlStock('NEW', 59);
+    Queue::fake([ScanStockJob::class]);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/api/v1/market-data/scan')
+        ->assertAccepted()
+        ->assertJsonPath('data.scan.running', true)
+        ->assertJsonPath('data.scan.total', 1);
+
+    Queue::assertPushed(ScanStockJob::class, fn (ScanStockJob $job): bool => $job->queue === 'market-scan');
 });
 
 it('finds a stock by its ticker, so pages can use a readable URL', function () {

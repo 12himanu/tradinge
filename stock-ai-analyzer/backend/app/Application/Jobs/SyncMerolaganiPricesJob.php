@@ -42,7 +42,7 @@ final class SyncMerolaganiPricesJob implements ShouldQueue
         public readonly bool $backfill = false,
         public readonly int $spacingSeconds = 2,
     ) {
-        $this->onQueue('market-data');
+        $this->onQueue('market-sync');
     }
 
     public function handle(): void
@@ -57,6 +57,9 @@ final class SyncMerolaganiPricesJob implements ShouldQueue
 
         $stocks = Stock::query()
             ->where('exchange_id', $exchange->id)
+            // Ordinary shares and the NEPSE index: debentures, bonds, mutual funds and promoter
+            // shares are not synced.
+            ->syncedFromMerolagani()
             ->when($this->symbols === null, fn ($query) => $query->where('is_active', true))
             ->when(
                 $this->symbols !== null,
@@ -97,7 +100,15 @@ final class SyncMerolaganiPricesJob implements ShouldQueue
 
                 // And the market scanner re-reads every stock against the bars that just landed.
                 // Chained rather than scheduled at a later hour so it can never run on stale data.
-                ScanMarketJob::dispatch();
+                // Register the scan batch before the sync batch finishes, so status polling can
+                // follow it without a gap between the two coordinator jobs.
+                ScanMarketJob::dispatchSync();
+
+                // The pulse reads bars only, not scan results, so it can run alongside the scan.
+                BuildMarketPulseJob::dispatch();
+
+                // The quant model and the investor-style screens read bars and fundamentals only.
+                BuildStrategyReportJob::dispatch();
             })
             ->catch(static function (Batch $batch, Throwable $e): void {
                 Log::error('merolagani.sync.batch_failed', [
@@ -105,7 +116,7 @@ final class SyncMerolaganiPricesJob implements ShouldQueue
                     'reason' => $e->getMessage(),
                 ]);
             })
-            ->onQueue('market-data')
+            ->onQueue('market-sync')
             ->dispatch();
 
         Log::info('merolagani.sync.queued', [

@@ -190,6 +190,53 @@ final class MerolaganiClient
     }
 
     /**
+     * One page of English news, newest first (P8-23): the whole market's feed, or one company's
+     * when `$symbol` is given. Merolagani tags company news itself.
+     *
+     * @return list<array{id: int, title: string, overview: string, published_at: string}>
+     *
+     * @throws MerolaganiUnavailable
+     */
+    public function news(?string $symbol, int $page = 1, int $pageSize = 20): array
+    {
+        $payload = $this->json(self::WEB_HANDLER, 'news', [
+            'type' => 'get_news',
+            'newsID' => 0,
+            'newsCategoryID' => 0,
+            'symbol' => $symbol ?? '',
+            'page' => $page,
+            'pageSize' => $pageSize,
+            'popular' => 'false',
+            'includeFeatured' => 'false',
+            'news' => '',
+            'languageType' => 'EN',
+        ]);
+
+        // An unknown symbol or an empty page answers `null`.
+        if ($payload === null) {
+            return [];
+        }
+        if (! is_array($payload)) {
+            throw MerolaganiUnavailable::malformed('news', 'expected a list, got '.get_debug_type($payload));
+        }
+
+        $out = [];
+        foreach ($payload as $item) {
+            if (! is_array($item) || ! is_numeric($item['newsID'] ?? null) || ! is_string($item['newsTitle'] ?? null) || ! is_string($item['newsDateAD'] ?? null)) {
+                continue;
+            }
+            $out[] = [
+                'id' => (int) $item['newsID'],
+                'title' => trim(html_entity_decode($item['newsTitle'], ENT_QUOTES | ENT_HTML5)),
+                'overview' => is_string($item['newsOverview'] ?? null) ? $item['newsOverview'] : '',
+                'published_at' => $item['newsDateAD'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
      * @param  array<string, string|int>  $query
      */
     private function json(string $path, string $endpoint, array $query): mixed

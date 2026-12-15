@@ -8,6 +8,7 @@ use App\Domain\Analysis\Models\Analysis;
 use App\Domain\Identity\Models\User;
 use App\Domain\Prediction\Enums\OutcomeResult;
 use App\Domain\Prediction\Enums\PredictionKind;
+use App\Domain\Prediction\Enums\PredictionSource;
 use App\Domain\Prediction\Models\Outcome;
 use App\Domain\Prediction\Models\Prediction;
 use Illuminate\Support\Collection;
@@ -27,10 +28,10 @@ use Illuminate\Support\Collection;
  */
 final readonly class PerformanceStatsService
 {
-    public const array GROUPINGS = ['overall', 'pattern', 'style', 'decision', 'score_bucket', 'data_tier'];
+    public const array GROUPINGS = ['overall', 'source', 'pattern', 'style', 'decision', 'score_bucket', 'data_tier'];
 
     /**
-     * @param  array{engine_version?: string|null, style?: string|null, tier?: string|null, from?: string|null, to?: string|null}  $filters
+     * @param  array{source?: string|null, engine_version?: string|null, style?: string|null, tier?: string|null, from?: string|null, to?: string|null}  $filters
      * @return array{
      *     group_by: string,
      *     filters: array<string, mixed>,
@@ -47,6 +48,11 @@ final readonly class PerformanceStatsService
         $predictions = Prediction::query()
             ->whereBelongsTo($user)
             ->with(['outcome', 'analysis'])
+            // `analysis` = charts the user analysed, `scan` = the scanner's daily BUYs (P7-47).
+            ->when(
+                in_array($filters['source'] ?? null, PredictionSource::values(), true),
+                fn ($query) => $query->where('source', $filters['source'])
+            )
             ->when(
                 ($filters['engine_version'] ?? null) !== null,
                 fn ($query) => $query->where('engine_version', $filters['engine_version'])
@@ -104,6 +110,10 @@ final readonly class PerformanceStatsService
 
     private function groupKey(Prediction $prediction, string $groupBy): string
     {
+        if ($groupBy === 'source') {
+            return $prediction->source->value;
+        }
+
         $analysis = $prediction->analysis;
 
         if ($analysis === null) {

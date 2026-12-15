@@ -7,6 +7,8 @@ namespace App\Application\Services;
 use App\Domain\Analysis\Models\Analysis;
 use App\Domain\Market\Models\PriceBar;
 use App\Domain\Market\Models\Stock;
+use App\Domain\Shared\Enums\Timeframe;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -23,6 +25,7 @@ final readonly class EngineRequestBuilder
     public function __construct(
         private FeeScheduleResolver $fees,
         private HistoricalContextBuilder $history,
+        private MarketContextBuilder $market,
     ) {}
 
     /**
@@ -40,6 +43,9 @@ final readonly class EngineRequestBuilder
         $equity = $this->floatOr($settings['account_size'] ?? null, 100_000.0);
         $maxPositionPct = $this->floatOr($settings['max_position_pct'] ?? null, 25.0);
         $nominalPosition = $equity * $maxPositionPct / 100;
+
+        $bars = $this->bars($stock, $analysis);
+        $lastBar = $bars === [] ? null : CarbonImmutable::parse((string) $bars[array_key_last($bars)]['date']);
 
         return [
             'schema_version' => '1.0',
@@ -67,7 +73,7 @@ final readonly class EngineRequestBuilder
                 'currency' => is_string($settings['currency'] ?? null) ? $settings['currency'] : 'NPR',
             ],
             'fees' => $this->fees->resolve($exchange, $nominalPosition),
-            'bars' => $this->bars($stock, $analysis),
+            'bars' => $bars,
             'as_of' => $analysis->as_of?->toIso8601String(),
             'image_path' => $this->imagePath($analysis),
             'user_thesis' => $analysis->user_thesis,
@@ -77,6 +83,10 @@ final readonly class EngineRequestBuilder
             'skip_symbol_check' => (bool) $analysis->chartUpload?->symbol_confirmed,
             'force_tier' => null,
             'historical_context' => $this->history->build($analysis),
+            // Only for a daily chart: the sector ranking and the index are daily facts.
+            'market_context' => $stock !== null && $analysis->timeframe === Timeframe::D1
+                ? $this->market->forStock($stock, $lastBar)
+                : null,
         ];
     }
 

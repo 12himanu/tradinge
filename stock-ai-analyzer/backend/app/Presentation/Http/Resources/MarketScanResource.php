@@ -52,13 +52,16 @@ final class MarketScanResource extends JsonResource
             'engine_version' => $this->engine_version,
             'error_code' => $this->error_code,
             'error_message' => $this->error_message,
-            // A setup score ranks; it never becomes a probability here. The only probabilities on
-            // this payload are base rates, each carrying the sample it was measured on.
+            // A setup score ranks; it never becomes a probability here. Historical rates always
+            // carry their sample size so readers can judge the evidence.
             'calibrated_probability' => null,
+            'next_day_history' => $this->nextDayHistory(),
             ...$detail ? [
                 'signals' => $this->signals,
                 'base_rates' => $this->base_rates,
                 'outlook' => $this->outlook,
+                /** Liquidity, strength against NEPSE and the sector's rank (P7-09..P7-11); null on older scans. */
+                'market_context' => $this->market_context,
                 'levels' => $this->levels,
                 'plans' => $this->plans,
                 'factors' => $this->factors,
@@ -69,6 +72,27 @@ final class MarketScanResource extends JsonResource
                 'top_signals' => array_slice($this->signals, 0, 3),
             ],
         ];
+    }
+
+    /**
+     * A compact, unconditional one-day history for the scanner table.
+     *
+     * @return array{sample: int, up_rate: float|null, down_rate: float|null, flat_rate: float|null}|null
+     */
+    private function nextDayHistory(): ?array
+    {
+        foreach ($this->outlook as $horizon) {
+            if (($horizon['bars'] ?? null) === 1) {
+                return [
+                    'sample' => (int) ($horizon['sample'] ?? 0),
+                    'up_rate' => $this->nullableFloat($horizon['up_rate'] ?? null),
+                    'down_rate' => $this->nullableFloat($horizon['down_rate'] ?? null),
+                    'flat_rate' => $this->nullableFloat($horizon['flat_rate'] ?? null),
+                ];
+            }
+        }
+
+        return null;
     }
 
     private function nullableFloat(mixed $value): ?float

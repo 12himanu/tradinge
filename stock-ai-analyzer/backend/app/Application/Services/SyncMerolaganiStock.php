@@ -6,8 +6,10 @@ namespace App\Application\Services;
 
 use App\Application\Actions\ImportPriceBars;
 use App\Application\DTOs\MerolaganiSyncResult;
+use App\Domain\Market\Enums\InstrumentType;
 use App\Domain\Market\Models\PriceBar;
 use App\Domain\Market\Models\Stock;
+use App\Domain\Market\Services\InstrumentClassifier;
 use App\Domain\Market\ValueObjects\SkippedRow;
 use App\Domain\Shared\Enums\Timeframe;
 use App\Infrastructure\MarketData\Merolagani\CompanySnapshot;
@@ -91,12 +93,18 @@ final readonly class SyncMerolaganiStock
     /**
      * Reference figures into `stocks.metadata`, and the sector when the stock has none yet.
      *
-     * The rendered page is fetched only for a stock still missing its sector, so the cost is one
-     * page per stock ever rather than one per stock per day. Everything here is best effort: the
+     * The rendered page is fetched for a stock still missing its sector and otherwise once a month
+     * per stock, rather than once a day: it is the only source of book value, which the investor
+     * style screens need (Phase 7.8). Everything here is best effort: the
      * bars are already stored by this point and a missing snapshot must not undo them.
      */
     private function storeSnapshot(Stock $stock): bool
     {
+        // An index has no company page, sector or fundamentals: only its bars are wanted.
+        if ($stock->instrument_type === InstrumentType::Index) {
+            return false;
+        }
+
         try {
             $summary = $this->client->companySummary($stock->symbol);
         } catch (MerolaganiUnavailable $e) {
@@ -110,7 +118,10 @@ final readonly class SyncMerolaganiStock
             return false;
         }
 
-        $page = $stock->sector === null ? $this->client->companyPage($stock->symbol) : null;
+        // The page carries the sector and the book value. It is read for a stock with no sector,
+        // and otherwise once a month (book value changes with each quarterly report).
+        $needsPage = $stock->sector === null || CompanySnapshot::pageIsStale($stock->metadata, CarbonImmutable::now('UTC'));
+        $page = $needsPage ? $this->client->companyPage($stock->symbol) : null;
 
         if ($summary === null && $page === null) {
             return false;
@@ -122,6 +133,15 @@ final readonly class SyncMerolaganiStock
 
         if ($stock->sector === null && $snapshot->sector !== null) {
             $stock->sector = $snapshot->sector;
+        }
+
+        // The sector is the surest sign of what a security is. One that turns out to be a mutual
+        // fund, debenture or promoter share is retyped, which keeps it out of every later sync.
+        if ($stock->instrument_type === InstrumentType::Equity) {
+            $type = InstrumentClassifier::classify($stock->symbol, $stock->name, $stock->sector);
+            if ($type !== InstrumentType::Equity) {
+                $stock->instrument_type = $type;
+            }
         }
 
         $stock->save();

@@ -40,6 +40,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<array<string, mixed>> $signals
  * @property list<array<string, mixed>> $base_rates
  * @property list<array<string, mixed>> $outlook
+ * @property array<string, mixed>|null $market_context
  * @property list<array<string, mixed>> $levels
  * @property list<array<string, mixed>> $plans
  * @property list<array<string, mixed>> $factors
@@ -55,7 +56,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'stock_id', 'scanned_on', 'as_of', 'timeframe', 'trading_style', 'last_price', 'bias', 'setup_score',
     'decision', 'decision_rationale', 'structure', 'last_event', 'range_zone', 'range_position',
-    'trap_count', 'opportunity_count', 'has_viable_plan', 'signals', 'base_rates', 'outlook', 'levels', 'plans',
+    'trap_count', 'opportunity_count', 'has_viable_plan', 'signals', 'base_rates', 'outlook', 'market_context', 'levels', 'plans',
     'factors', 'warnings', 'report_markdown', 'bar_count', 'data_quality', 'engine_version',
     'error_code', 'error_message',
 ])]
@@ -82,6 +83,7 @@ class MarketScan extends Model
             'signals' => 'array',
             'base_rates' => 'array',
             'outlook' => 'array',
+            'market_context' => 'array',
             'levels' => 'array',
             'plans' => 'array',
             'factors' => 'array',

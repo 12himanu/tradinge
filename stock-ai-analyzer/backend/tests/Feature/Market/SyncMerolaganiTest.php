@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Application\Jobs\ScanMarketJob;
 use App\Application\Jobs\SyncMerolaganiPricesJob;
 use App\Application\Jobs\SyncMerolaganiStockJob;
 use App\Application\Services\SyncMerolaganiStock;
@@ -11,6 +12,7 @@ use App\Domain\Market\Models\PriceBar;
 use App\Domain\Market\Models\Stock;
 use App\Domain\Shared\Enums\Timeframe;
 use Carbon\CarbonImmutable;
+use Illuminate\Bus\Batch;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 
@@ -175,16 +177,41 @@ it('stores the fundamentals snapshot and fills in a missing sector', function ()
         ->and($stock->metadata['merolagani']['pe_ratio'])->toEqual(13.19);
 });
 
-it('does not fetch the page again once a stock has a sector', function () {
-    $stock = nepseStock(['sector' => 'Commercial Banks']);
+it('does not fetch the page again within a month of the last read', function () {
+    $stock = nepseStock([
+        'sector' => 'Commercial Banks',
+        'metadata' => ['merolagani' => ['book_value' => 175.8, 'page_fetched_at' => CarbonImmutable::now('UTC')->subDays(3)->toIso8601ZuluString()]],
+    ]);
     fakeMerolaganiMarket(
         [['2026-09-18', 252.5, 259.0, 249.0, 259.0, 272648.0]],
         summary: ['ltp' => '259'],
     );
 
     app(SyncMerolaganiStock::class)($stock);
+    $stock->refresh();
 
     Http::assertNotSent(fn ($request): bool => str_contains((string) $request->url(), 'CompanyDetail.aspx'));
+    // The page's figures outlive a day's snapshot built without the page.
+    expect($stock->metadata['merolagani']['book_value'])->toEqual(175.8)
+        ->and($stock->metadata['merolagani']['last_price'])->toEqual(259);
+});
+
+it('reads the page for book value when it was never read or is a month old', function () {
+    $stock = nepseStock([
+        'sector' => 'Commercial Banks',
+        'metadata' => ['merolagani' => ['page_fetched_at' => CarbonImmutable::now('UTC')->subDays(40)->toIso8601ZuluString()]],
+    ]);
+    fakeMerolaganiMarket(
+        [['2026-09-18', 252.5, 259.0, 249.0, 259.0, 272648.0]],
+        summary: ['ltp' => '259'],
+        page: '<table><tr><th>Book Value</th><td>212.40</td></tr></table>',
+    );
+
+    app(SyncMerolaganiStock::class)($stock);
+    $stock->refresh();
+
+    Http::assertSent(fn ($request): bool => str_contains((string) $request->url(), 'CompanyDetail.aspx'));
+    expect($stock->metadata['merolagani']['book_value'])->toEqual(212.4);
 });
 
 it('stores the bars even when merolagani has no snapshot for the symbol', function () {
@@ -251,6 +278,30 @@ it('spaces queued symbols out so merolagani is not hit all at once', function ()
     });
 });
 
+it('starts the scan on its own queue when the sync batch completes', function () {
+    Bus::fake();
+
+    nepseStock(['symbol' => 'PCBL']);
+    (new SyncMerolaganiPricesJob)->handle();
+
+    $syncBatch = Bus::batched(
+        fn ($batch): bool => $batch->name === 'merolagani-sync',
+    )->sole();
+
+    expect($syncBatch->options['queue'])->toBe('market-sync')
+        ->and($syncBatch->thenCallbacks())->not->toBeEmpty();
+
+    $completedBatch = Mockery::mock(Batch::class);
+    $completedBatch->totalJobs = 1;
+    $completedBatch->failedJobs = 0;
+    ($syncBatch->thenCallbacks()[0])($completedBatch);
+
+    Bus::assertDispatchedSync(
+        ScanMarketJob::class,
+        fn (ScanMarketJob $job): bool => $job->queue === 'market-scan',
+    );
+});
+
 it('syncs one named symbol from the console and reports what it did', function () {
     nepseStock(['symbol' => 'PCBL']);
     nepseStock(['symbol' => 'NABIL']);
@@ -272,7 +323,7 @@ it('fails the console run when a symbol cannot be reached', function () {
     expect(PriceBar::query()->count())->toBe(0);
 });
 
-it('creates stocks for securities merolagani lists but the seeder does not', function () {
+it('creates stocks only for the ordinary shares merolagani lists', function () {
     nepseStock(['symbol' => 'PCBL', 'name' => 'Prime Commercial Bank Ltd.']);
 
     Http::fake(['eng.merolagani.test/handlers/technicalcharthandler.ashx*' => Http::response([
@@ -280,14 +331,63 @@ it('creates stocks for securities merolagani lists but the seeder does not', fun
         ['symbol' => 'NABIL', 'description' => 'Nabil Bank Limited', 'type' => 'Stock'],
         ['symbol' => 'ADBLB87', 'description' => 'Agricultural Bond (9 Year)', 'type' => 'Stock'],
         ['symbol' => 'NIBSF2', 'description' => 'NIBL Samriddhi Fund 2 Mutual Fund', 'type' => 'Stock'],
+        ['symbol' => 'NICAD8283', 'description' => 'NIC Asia Debenture 2082/83', 'type' => 'Stock'],
+        ['symbol' => 'NABILP', 'description' => 'Nabil Bank Limited Promoter Share', 'type' => 'Stock'],
+        ['symbol' => 'H8020', 'description' => 'Himalayan 80-20', 'type' => 'Stock'],
     ])]);
 
     $this->artisan('market:import-merolagani-symbols')->assertSuccessful();
 
-    expect(Stock::query()->count())->toBe(4)
-        ->and(Stock::query()->where('symbol', 'ADBLB87')->sole()->instrument_type->value)->toBe('debenture')
-        ->and(Stock::query()->where('symbol', 'NIBSF2')->sole()->instrument_type->value)->toBe('mutual_fund')
+    expect(Stock::query()->orderBy('symbol')->pluck('symbol')->all())->toBe(['NABIL', 'PCBL'])
         ->and(Stock::query()->where('symbol', 'NABIL')->sole()->instrument_type->value)->toBe('equity');
+});
+
+it('retypes an existing row the symbol list shows is not an ordinary share', function () {
+    $fund = nepseStock(['symbol' => 'NIBSF2', 'name' => 'NIBSF2']);
+
+    Http::fake(['eng.merolagani.test/handlers/technicalcharthandler.ashx*' => Http::response([
+        ['symbol' => 'NIBSF2', 'description' => 'NIBL Samriddhi Fund 2', 'type' => 'Stock'],
+    ])]);
+
+    $this->artisan('market:import-merolagani-symbols')->assertSuccessful();
+
+    expect($fund->refresh()->instrument_type->value)->toBe('mutual_fund')
+        ->and($fund->name)->toBe('NIBSF2');
+});
+
+it('never syncs debentures, mutual funds or promoter shares', function () {
+    Bus::fake();
+    nepseStock(['symbol' => 'NABIL']);
+    nepseStock(['symbol' => 'NICAD8283', 'instrument_type' => 'debenture']);
+    nepseStock(['symbol' => 'NIBSF2', 'instrument_type' => 'mutual_fund']);
+    nepseStock(['symbol' => 'NABILP', 'instrument_type' => 'promoter_share']);
+
+    (new SyncMerolaganiPricesJob(symbols: null))->handle();
+
+    Bus::assertBatched(fn ($batch): bool => $batch->jobs->count() === 1
+        && $batch->jobs->first()->stockId === Stock::query()->where('symbol', 'NABIL')->value('id'));
+});
+
+it('skips a named debenture too', function () {
+    Bus::fake();
+    $share = nepseStock(['symbol' => 'NABIL']);
+    nepseStock(['symbol' => 'NICAD8283', 'instrument_type' => 'debenture']);
+
+    (new SyncMerolaganiPricesJob(symbols: ['NICAD8283', 'NABIL']))->handle();
+
+    Bus::assertBatched(fn ($batch): bool => $batch->jobs->count() === 1 && $batch->jobs->first()->stockId === $share->id);
+});
+
+it('retypes a stock whose merolagani sector says it is a mutual fund', function () {
+    $stock = nepseStock(['symbol' => 'NICSF', 'name' => 'NICSF', 'sector' => null]);
+    fakeMerolaganiMarket(
+        [['2026-09-14', 100, 101, 99, 100, 1000]],
+        page: '<table><tr><th><span>Sector</span></th><td>Mutual Fund</td></tr></table>',
+    );
+
+    app(SyncMerolaganiStock::class)($stock);
+
+    expect($stock->refresh()->instrument_type->value)->toBe('mutual_fund');
 });
 
 it('survives a symbol merolagani lists twice', function () {
@@ -330,4 +430,29 @@ it('leaves an existing stock alone when importing the symbol list', function () 
 
     expect($stock->refresh()->name)->toBe('My own label')
         ->and(Stock::query()->count())->toBe(1);
+});
+
+it('syncs the NEPSE index with the shares, for the quick-trend market filter', function () {
+    Bus::fake();
+    nepseStock(['symbol' => 'NABIL']);
+    nepseStock(['symbol' => 'NEPSE', 'instrument_type' => 'index']);
+    nepseStock(['symbol' => 'NICAD8283', 'instrument_type' => 'debenture']);
+
+    (new SyncMerolaganiPricesJob(symbols: null))->handle();
+
+    $ids = Stock::query()->whereIn('symbol', ['NABIL', 'NEPSE'])->pluck('id')->sort()->values()->all();
+    Bus::assertBatched(fn ($batch): bool => $batch->jobs->pluck('stockId')->sort()->values()->all() === $ids);
+});
+
+it('stores the index bars but never asks for a company snapshot of it', function () {
+    $index = nepseStock(['symbol' => 'NEPSE', 'instrument_type' => 'index']);
+    fakeMerolaganiMarket([['2026-09-18', 2620.0, 2640.0, 2610.0, 2630.8, 0.0]]);
+
+    $result = app(SyncMerolaganiStock::class)($index);
+
+    expect($result->inserted)->toBe(1)
+        ->and($result->snapshotStored)->toBeFalse();
+    Http::assertNotSent(fn ($request): bool => str_contains($request->url(), 'webrequesthandler')
+        || str_contains($request->url(), 'CompanyDetail'));
+    expect($index->fresh()?->instrument_type->value)->toBe('index');
 });

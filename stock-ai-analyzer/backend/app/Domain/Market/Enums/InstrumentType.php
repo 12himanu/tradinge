@@ -15,4 +15,5 @@ enum InstrumentType: string
     case Debenture = 'debenture';
     case Index = 'index';
     case Etf = 'etf';
+    case PromoterShare = 'promoter_share';
 }
