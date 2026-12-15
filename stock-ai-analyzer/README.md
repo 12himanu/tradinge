@@ -11,6 +11,7 @@ Local, evidence-based analysis of stock chart screenshots, NEPSE first. Upload a
 - Forecast: [docs/forecast.md](docs/forecast.md) — next day and next week, measured rather than predicted, split by kind of analysis
 - How it runs: [docs/how-it-works.md](docs/how-it-works.md) — starting it, what each process does, the scraper and the nightly cycle, end to end
 - Day-to-day operations: [docs/runbook.md](docs/runbook.md)
+- Junior developer and operator guide: [docs/junior/](docs/junior/README.md)
 
 | App | Stack | Port |
 |-----|-------|------|

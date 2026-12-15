@@ -338,8 +338,9 @@ Account NPR 500,000 at 1% risk → NPR 5,000 / 30 = 166 shares (≈ NPR 91,300, 
 
 For each horizon — 1 bar and 5 bars — over the **full** stored history, not the style window:
 
-- `up_rate`: the share of N-bar moves that closed higher. Near half on most symbols, which is the
-  point: it is the baseline a signal has to beat before it is an edge.
+- `up_rate`, `down_rate`, `flat_rate`: the shares of completed N-bar moves that closed higher,
+  lower, or unchanged. The up and down rates are near half on most symbols, which is the baseline
+  a signal has to beat before it is an edge.
 - `typical_move_pct`: the median absolute N-bar move.
 - `low_move_pct` / `high_move_pct` and the price band they imply: the 10th and 90th percentiles. One
   move in five finished outside the band, by construction.

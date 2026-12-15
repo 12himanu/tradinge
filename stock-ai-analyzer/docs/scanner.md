@@ -43,8 +43,9 @@ a heading over evidence rather than a claim of its own.
 nothing about how often a setup like this works. The API repeats this in `meta.score_note` and
 `calibrated_probability` is always `null` on a scan.
 
-The only probabilities on the page are **base rates**: every earlier time a signal fired on that
-symbol, resolved against the bars that actually followed.
+Signal-specific historical rates are **base rates**: every earlier time a signal fired on that
+symbol, resolved against the bars that actually followed. The one-day higher/lower/unchanged rates
+are unconditional history for the stock, not probabilities for the current setup or a trade.
 
 > PCBL · 3,514 bars of history · 20-bar horizon
 >
@@ -113,6 +114,15 @@ illiquid stock is exactly the kind a scanner exists to surface.
 Pass `scanned_on=YYYY-MM-DD` to ask the other question: what did one particular session look like.
 `meta.session_only` says which question was answered.
 
+The dashboard separates the latest price-session date (`meta.scanned_on`) from when a scan result
+was most recently saved (`meta.last_scanned_at`). Rescanning old bars updates the reading time, not
+the market-data date, so the page does not imply that stale prices are current.
+
+The scanner's one-day column shows how often this stock's past daily moves closed higher, lower, or
+unchanged, with the sample size. These are historical price movements, not a probability that a
+specific buy or sell will make money; trade timing and fees affect the result. The detail view also
+summarizes the trend, price range, warning signs, decision, and historical outcomes in plain English.
+
 ## Running it
 
 ```powershell
@@ -123,8 +133,12 @@ docker compose exec backend php artisan market:scan --style=positional
 ```
 
 Scheduled automatically: the merolagani sync batch chains `ScanMarketJob` when it finishes, so the
-scan can never run on stale bars — no clock offset to guess at. One `ScanStockJob` per stock on the
-`market-data` queue, so one bad symbol cannot take the market with it.
+scan can never run on stale bars — no clock offset to guess at. One `ScanStockJob` per stock runs
+on the dedicated `market-scan` queue, so one bad symbol cannot take the market with it and a slow
+scan cannot block price downloads on `market-sync`.
+
+The Scanner, stock detail, and dashboard hotlist refresh every 30 seconds while their page is open,
+and pause polling when the browser tab is in the background.
 
 A stock the engine could not read still gets a row, with `error_code` and `error_message`, so a gap
 in the scanner is explained rather than silently missing. Those rows are left out of the ranking and

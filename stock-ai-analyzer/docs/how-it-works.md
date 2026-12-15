@@ -11,6 +11,7 @@ Everything here is copy-pasteable PowerShell, run from the repository root.
 | **To understand what is running and why** | **this file** |
 | A command, fast, without prose | [runbook.md](runbook.md) |
 | The scraper in full detail | [market-data.md](market-data.md) |
+| Junior onboarding, buttons, queues, and recovery | [junior/README.md](junior/README.md) |
 | Why it is designed this way | [00-README.md](00-README.md) |
 
 ---
@@ -196,7 +197,7 @@ NEPSE closes at 15:00 Kathmandu. Merolagani publishes the day's bar in the hours
 |---|---|---|
 | every 5 min | `StuckAnalysisWatchdog` — fails analyses whose worker died | `default` |
 | 16:00, Mon-Fri | `EvaluatePredictionsJob` — safety net, in case no sync ran today | `evaluation` |
-| **17:00, daily** | `SyncMerolaganiPricesJob` — **the scrape** | `market-data` |
+| **17:00, daily** | `SyncMerolaganiPricesJob` — **the scrape** | `market-sync` |
 
 The 17:00 job is a fan-out, and what happens *after* it is the point:
 
@@ -267,9 +268,10 @@ the same operation, not a duplicate.
 
 ### Being a polite guest
 
-Merolagani is somebody else's server. One request at a time (the `market-data` queue runs a single
+Merolagani is somebody else's server. One request at a time (the `market-sync` queue runs a single
 process), symbols spaced two seconds apart (`--spacing`), and the whole batch is one courtesy call
-a day.
+a day. Scans have a separate single-process `market-scan` queue, so long analysis cannot delay new
+price downloads. A compatibility `market-data` supervisor drains pre-split jobs.
 
 ### What it refuses to import
 
@@ -344,12 +346,14 @@ upsert, same table.
 
 ## 5. The queues
 
-Four of them, each isolated for a reason. Watch all of it at <http://localhost:8000/horizon>.
+Each queue has a separate purpose. Watch all of them at <http://localhost:8000/horizon>.
 
 | Queue | Carries | Processes | Why separate |
 |---|---|---|---|
 | `ai` | `AnalyzeChartJob` | **1**, 900 s timeout | One GPU runs one model well. Two at once is slower than one after the other |
-| `market-data` | The sync batch, `ScanMarketJob`, `ScanStockJob` | 1, 3 tries, low priority | A full backfill is a long line of network calls that must not delay your analysis |
+| `market-sync` | `SyncMerolaganiPricesJob`, `SyncMerolaganiStockJob` | 1 process, 3 tries, low priority | Serial provider requests; scan work cannot block a fresh sync |
+| `market-scan` | `ScanMarketJob`, `ScanStockJob` | 1 process, 3 tries, low priority | Scans cannot block provider sync; one worker limits engine load |
+| `market-data` | Pre-split legacy jobs only | 1 process, compatibility | Drain old jobs before retiring this supervisor |
 | `evaluation` | `EvaluatePredictionsJob` | 1 | Scoring is cheap but must not queue behind a backfill |
 | `default` | The watchdog | 2 | Everything else |
 
@@ -389,7 +393,7 @@ docker compose exec postgres psql -U stock_ai stock_ai      # SQL shell
 
 ---
 
-## 7. Your routine
+## 7. Your routine`
 
 **It does this on its own:** fetches the day's bars at 17:00, scores every open prediction against
 them, re-reads all ~580 stocks with the engine, and refreshes the Scanner and Forecast pages.

@@ -72,7 +72,7 @@ Laravel default columns (`id`, `name`, `email`, `password`, `email_verified_at`,
 | symbol | varchar(20) | no | uppercase |
 | name | varchar(200) | no | |
 | sector | varchar(100) | yes | |
-| instrument_type | varchar(20) | no | CHECK in (`equity`,`mutual_fund`,`debenture`,`index`,`etf`) |
+| instrument_type | varchar(20) | no | CHECK in (`equity`,`mutual_fund`,`debenture`,`index`,`etf`,`promoter_share`) |
 | is_active | boolean | no | default true |
 | metadata | jsonb | no | default `{}` |
 | timestamps | | | |

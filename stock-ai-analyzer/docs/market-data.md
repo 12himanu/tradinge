@@ -39,7 +39,9 @@ docker compose exec backend php artisan market:sync-merolagani --queue    # what
 
 Without `--queue` the work happens in the foreground and prints a table, which is what you want when
 watching a first backfill. With `--queue` it dispatches the same batch the scheduler does, onto the
-`market-data` queue.
+`market-sync` queue. That queue has its own single worker, separate from the `market-scan` worker,
+so a long scan cannot delay a price sync. The old `market-data` queue is temporarily supervised to
+drain jobs created before this split.
 
 The shipped `nepse_stocks.csv` is a 22-row starter list, so most symbols — PCBL included — do not
 exist until you import the full list:
@@ -49,10 +51,17 @@ docker compose exec backend php artisan market:import-merolagani-symbols --dry-r
 docker compose exec backend php artisan market:import-merolagani-symbols
 ```
 
-That creates the missing stocks and nothing else: an existing row keeps its name, sector and
-instrument type, and no row is ever deactivated or deleted. Instrument type is guessed from the
-company name (bond/debenture, mutual fund/scheme/yojana/kosh, otherwise equity). Sectors are filled
-in by the next sync.
+**Only ordinary shares are imported, synced and scanned.** Merolagani's list also carries
+debentures, bonds, mutual funds and promoter shares, all typed "Stock";
+`App\Domain\Market\Services\InstrumentClassifier` picks them out by name (debenture/bond/rinpatra,
+fund/scheme/yojana/kosh/80-20/Select-30, promoter), by symbol (a `D`/`B` + maturity-year suffix such
+as `NABILD87`, `ADBLB87`) and, once known, by sector — and they are skipped.
+
+An existing row keeps its name and sector, and nothing is deleted. The one change an import makes
+to existing rows: one still typed `equity` that the list shows is something else is retyped, which
+drops it from `market:sync-merolagani`, `market:sync-sharesansar` and the scanner (its bars stay).
+The merolagani sync does the same when a company page reveals a sector like "Mutual Fund".
+Sectors are filled in by the next sync.
 
 ## How a bar is dated
 
@@ -93,9 +102,8 @@ Nothing is dropped silently. Every skipped bar is reported with its reason, by t
 
 Merolagani is the primary source. Sharesansar fills two holes in it.
 
-**Instruments merolagani does not chart.** `get_advanced_chart` answers `no_data` for about a
-hundred NEPSE securities — debentures, government savings bonds and promoter shares. Sharesansar
-carries roughly a third of them, several with hundreds of sessions.
+**Shares merolagani has no bars for.** `--missing` picks the ordinary shares with no bars at
+all. (Sharesansar also carries debentures, bonds and promoter shares; those are not imported.)
 
 **Turnover.** The merolagani chart handler has volume but no traded amount. Sharesansar publishes
 both, so `price_bars.turnover` can be filled where it was null.
@@ -175,8 +183,8 @@ Runs happen every day, not only on trading days. The trading week has changed be
 no new bar costs one request that imports nothing.
 
 Symbols are spaced `MEROLAGANI_SPACING_SECONDS` apart (default 2). Merolagani is somebody else's
-server and this is one courtesy call a day on it. The `market-data` queue has its own Horizon
-supervisor with a single process, so it never competes with an analysis or delays one.
+server and this is one courtesy call a day on it. The `market-sync` queue has its own Horizon
+supervisor with a single process. Scans run separately on `market-scan`, so they cannot delay sync.
 
 ## Catching up
 
@@ -246,7 +254,7 @@ next run picks the snapshot up.
 |---------|-------|
 | `None of those symbols are NEPSE stocks` | The stock does not exist yet — run `market:import-merolagani-symbols` |
 | `Merolagani price history returned HTTP 5xx` | The site is down. The job retries twice (30 s, 120 s), then the next daily run picks it up |
-| Bars stop arriving but no errors | Check `horizon:status` and that `supervisor-market-data` is running; Horizon needs a restart after a config change |
+| Bars stop arriving but no errors | Check `horizon:status` and that `supervisor-market-sync` is running; Horizon needs a restart after a config change |
 | A symbol reports 0 new, 0 updated | `no_data` for the range — normal for a delisted or newly listed security |
 
 Logs: `merolagani.sync.queued`, `merolagani.sync.symbol`, `merolagani.sync.finished`,

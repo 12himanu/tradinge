@@ -1,0 +1,29 @@
+P8-22 broker research: 29,144 share-sessions, 107 sessions (2026-05-25 -> 2026-11-13), forward 10 sessions, costs excluded.
+Baseline: any share-session -1.34% mean.
+
+[conc5]
+  all shares: quintiles low -> high Q1 -1.49%  Q2 -1.22%  Q3 -1.26%  Q4 -1.44%  Q5 -1.32%
+    by month: 2026-05 +3.53% (n3), 2026-06 +1.88% (n22), 2026-07 -1.32% (n22), 2026-08 -0.25% (n20), 2026-09 +0.13% (n18), 2026-10 +0.14% (n16), 2026-11 -0.45% (n6)
+    mean +0.52% a month, t 0.84, 4/7 months positive -> no edge shown
+  liquid half: quintiles low -> high Q1 -1.39%  Q2 -1.19%  Q3 -0.90%  Q4 -0.80%  Q5 -0.86%
+    by month: 2026-05 +2.88% (n3), 2026-06 +1.40% (n22), 2026-07 -0.72% (n22), 2026-08 +0.28% (n20), 2026-09 +0.47% (n18), 2026-10 +1.22% (n16), 2026-11 +0.27% (n6)
+    mean +0.83% a month, t 1.91, 6/7 months positive -> no edge shown
+
+[acc5]
+  all shares: quintiles low -> high Q1 -1.92%  Q2 -1.44%  Q3 -1.19%  Q4 -1.24%  Q5 -0.93%
+    by month: 2026-05 +4.40% (n3), 2026-06 +2.42% (n22), 2026-07 -0.93% (n22), 2026-08 +0.69% (n20), 2026-09 +0.82% (n18), 2026-10 +1.50% (n16), 2026-11 +1.29% (n6)
+    mean +1.46% a month, t 2.34, 6/7 months positive -> EDGE
+  liquid half: quintiles low -> high Q1 -2.08%  Q2 -1.51%  Q3 -0.94%  Q4 -0.50%  Q5 -0.10%
+    by month: 2026-05 +4.05% (n3), 2026-06 +2.28% (n22), 2026-07 -0.53% (n22), 2026-08 +2.64% (n20), 2026-09 +2.13% (n18), 2026-10 +3.14% (n16), 2026-11 +3.43% (n6)
+    mean +2.45% a month, t 4.40, 6/7 months positive -> EDGE
+
+[persist]
+  all shares: quintiles low -> high Q1 -1.56%  Q2 -1.45%  Q3 -1.35%  Q4 -1.28%  Q5 -1.08%
+    by month: 2026-05 -0.42% (n3), 2026-06 -0.49% (n22), 2026-07 +0.52% (n22), 2026-08 +1.40% (n20), 2026-09 +0.49% (n18), 2026-10 +0.60% (n16), 2026-11 +0.81% (n6)
+    mean +0.42% a month, t 1.64, 5/7 months positive -> no edge shown
+  liquid half: quintiles low -> high Q1 -1.27%  Q2 -0.93%  Q3 -1.15%  Q4 -0.88%  Q5 -0.93%
+    by month: 2026-05 +0.42% (n3), 2026-06 -0.25% (n22), 2026-07 -0.66% (n22), 2026-08 +1.63% (n20), 2026-09 +0.49% (n18), 2026-10 +0.44% (n16), 2026-11 +1.18% (n6)
+    mean +0.46% a month, t 1.58, 5/7 months positive -> no edge shown
+
+Verdict rule: an edge needs, across at least 4 months, a positive monthly top-minus-bottom spread with t >= 2 and most months positive, for all shares AND within the liquid half (else it may be thinness, which pays on NEPSE anyway). A miss means 'not shown', not 'disproved'.
+VERDICT: edge in acc5.

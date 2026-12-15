@@ -362,7 +362,9 @@ Libraries: TanStack Query (server state and polling), Zod plus react-hook-form (
 
 - `AnalyzeChartJob`: queue `ai`, `tries = 2`, `timeout = 900 s`, `backoff = 30 s`. The Redis connection's `retry_after` (960 s) must exceed the timeout, otherwise jobs run twice.
 - Idempotent: the job exits without work if the analysis is already terminal. Results persist in one DB transaction.
-- Horizon supervisors: `ai` (1 process), `evaluation` (1), `default` (2).
+- Horizon supervisors: `ai` (1 process), `market-sync` (1), `market-scan` (1),
+  `evaluation` (1), and `default` (2). The temporary `market-data` supervisor drains jobs queued
+  before the market sync/scan split.
 
 ### 7.3 Security
 

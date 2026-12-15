@@ -53,7 +53,7 @@ flowchart LR
 |---|---|---|
 | `frontend` | The web app you actually use | Port 3000 — this is the URL you open |
 | `backend` | REST API, authentication, **owns the database** | The system of record. Every fact lives here |
-| `horizon` | Runs the queued jobs — chart analysis, the market-data scraper, the market scan, outcome scoring | If analyses stay stuck at "queued", this is down |
+| `horizon` | Runs the queued jobs — chart analysis, market sync, market scan, outcome scoring | If analyses stay stuck at "queued", this is down |
 | `scheduler` | Fires timed jobs — the 17:00 Kathmandu scrape, then prediction scoring, then the market scan | Silent. It's why today's bars, scores and scanner rows appear on their own |
 | `ai-engine` | The analysis itself: indicators, patterns, scoring, the report | **Stateless** — no database, no memory. Data in, analysis out |
 | `postgres` | The database | Lives in a Docker volume; survives `down`, dies on `down -v` |
@@ -184,7 +184,7 @@ docker compose exec backend php artisan market:sync-merolagani --queue
 ```
 
 **Expect:** about **75 minutes** for ~580 symbols and roughly **510,000 bars**. It runs on the
-`market-data` queue, two seconds apart per symbol, so you can keep using the app. Watch it at
+`market-sync` queue, two seconds apart per symbol, so you can keep using the app. Watch it at
 <http://localhost:8000/horizon> or:
 
 ```powershell
